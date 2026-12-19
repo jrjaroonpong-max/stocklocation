@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Stock Location Trang:29</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1C2536">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C2536; --ink-soft:#3D4A63; --paper:#F4F5F7; --card:#FFFFFF;
+    --amber:#F5A623; --amber-deep:#C9820F; --steel:#5C6B84; --line:#E3E6EC;
+    --ok:#1F8B5B; --ok-bg:#E7F5EE; --warn:#C9820F; --warn-bg:#FBF0DC; --danger:#C4453A; --danger-bg:#FBE9E7;
+  }
+  *{font-family:'IBM Plex Sans Thai',system-ui,sans-serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  body{background:var(--paper); color:var(--ink);}
+  .tag-loc{
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--amber); color:var(--ink);
+    font-family:'IBM Plex Mono',monospace; font-weight:700;
+    border-radius:6px; position:relative;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  .tag-loc::before, .tag-loc::after{
+    content:""; position:absolute; width:7px; height:7px; background:var(--paper);
+    border-radius:50%; top:50%; transform:translateY(-50%);
+  }
+  .tag-loc::before{ left:-3.5px; }
+  .tag-loc::after{ right:-3.5px; }
+  .navbtn.active{ color:var(--ink); }
+  header .navbtn.active{ color:#fff; }
+  .navbtn.active .navdot{ opacity:1; transform:scale(1); }
+  .navdot{ opacity:0; transform:scale(0.4); transition:all .15s ease; }
+  .scrollbar-thin::-webkit-scrollbar{ height:6px; width:6px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb{ background:var(--line); border-radius:99px; }
+  input, select{ transition: box-shadow .12s ease, border-color .12s ease; }
+  input:focus, select:focus{ outline:none; box-shadow:0 0 0 3px rgba(245,166,35,0.28); border-color:var(--amber-deep); }
+  .btn-primary{ background:var(--ink); color:#fff; }
+  .btn-primary:active{ transform: scale(0.98); }
+  .btn-primary:disabled{ opacity:.4; }
+  .fade-in{ animation: fadeIn .18s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+  .toast{ animation: toastIn .2s ease, toastOut .2s ease 2.6s forwards; }
+  @keyframes toastIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+  @keyframes toastOut{ to{opacity:0; transform:translateY(8px);} }
+  .spinner{ border:2px solid #E3E6EC; border-top-color:var(--amber); border-radius:50%; width:18px; height:18px; animation:spin .7s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .exp-expired{ background:#FBE9E7 !important; color:#C4453A !important; }
+  .exp-soon{ background:#FBF0DC !important; color:#C9820F !important; }
+</style>
+</head>
+<body class="min-h-screen pb-24 md:pb-6">
+
+<div id="app"></div>
+<footer class="text-center text-[10px] tracking-[0.25em] text-[#C6CBD4] pt-8 pb-5 select-none pointer-events-none">Powered by 00009821</footer>
+<div id="toast-root" class="fixed bottom-24 md:bottom-6 left-0 right-0 flex flex-col items-center gap-2 z-50 pointer-events-none"></div>
+
+<script>
+/* ★★★ ตั้งค่า — แก้ 2 บรรทัดนี้ก่อนอัปโหลดขึ้น GitHub ★★★
+   API_URL    = ลิงก์ Web app ของ Apps Script (Deploy > Manage deployments > ลิงก์ที่ลงท้าย /exec)
+   STORE_NAME = ชื่อที่โชว์บนหัวแอป (ให้ตรงกับ STORE_NAME ใน Code.gs) */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzmzuor2lPMuZWqj2b3bEEfF9PSCQL39WUEnO9zxFUFEKiTZKNBSjmKpWTCtFjH0lAnyg/exec;
+const STORE_NAME = 'Stock Location Trang:29';
+
+/* เวอร์ชัน GitHub Pages: หน้าเว็บอยู่บน GitHub · ข้อมูลยังอยู่ที่ Google Sheet ผ่าน Apps Script (doPost ใน Code.gs)
+   ข้อดี: เปิดกล้องสแกนบาร์โค้ดได้ และไม่มีแถบ "This application was created by a Google Apps Script user" */
+const APP_URL = location.origin + location.pathname;   // ลิงก์สำหรับแชร์ = หน้านี้เอง
+document.title = STORE_NAME;
+/* ============================= google.script.run WRAPPER ============================= */
+/* v2.0: แนบ token ให้อัตโนมัติ — server ตรวจ token ทุกครั้ง ไม่เชื่อหน้าเว็บแล้ว
+   (เดิมใส่รหัสถูกแล้วแค่จำไว้ในเครื่องว่า "ปลดล็อกแล้ว" ซึ่งใครก็ปลอมได้) */
+/* v3: ใส่รหัสครั้งเดียวที่หน้าแรก — รหัสบอกสิทธิ์เอง
+     APP_PASSCODE   → พนักงาน: เพิ่มสินค้า · ค้นหา · ใกล้หมดอายุ · ออก
+     ADMIN_PASSCODE → ผู้ดูแล: ทุกเมนู (Log · Dashboard · จัดการข้อมูล) ไม่ต้องใส่รหัสซ้ำ
+   token ใบเดียว รูปแบบ "วันหมดอายุ.สิทธิ์.ลายเซ็น" — server ตรวจลายเซ็นทุกครั้ง แก้สิทธิ์ในเครื่องเองไม่ได้ */
+const APP_TOKEN_KEY = 'sl_app_token';      // localStorage — อายุตาม server (7 วัน)
+const ADMIN_TOKEN_KEY = 'sl_admin_token';  // ของเวอร์ชันเก่า — ล้างทิ้งตอนเปิดแอป
+const TOKEN_FNS = ['lookupItem','getInitialDataV2','saveHighRackRows',
+  'deleteHighRow','updateHighRackRow','moveHighLocation'];
+const STAFF_TABS = ['add','search','expiry'];   // เมนูที่พนักงาน (APP_PASSCODE) และผู้เยี่ยมชม (GUEST_PASSCODE) ใช้ได้
+// ผู้เยี่ยมชม: คำสั่งเขียนข้อมูลเหล่านี้ "จำลอง" ในเครื่อง ไม่ส่งไป server เลย → ไม่มีอะไรถูกบันทึกลง Google Sheet
+const GUEST_SIM_FNS = ['saveHighRackRows','deleteHighRow','updateHighRackRow','moveHighLocation'];
+const ADMIN_TOKEN_FNS = ['getDashboardData','uploadBegin','uploadChunk','uploadCommit','uploadAbort','getUnknownHighItems','addMasterItem'];
+
+function tokenAlive(t){
+  const exp = Number(String(t || '').split('.')[0]);
+  return !!exp && exp > Date.now();
+}
+function getAppToken(){ const t = lsGet(APP_TOKEN_KEY); return tokenAlive(t) ? t : ''; }
+function tokenRole(t){ return String(t || '').split('.')[1] || ''; }
+function getAdminToken(){ const t = getAppToken(); return tokenRole(t) === 'admin' ? t : ''; }
+function canUseTab(key){ return STATE.isAdmin || STAFF_TABS.indexOf(key) >= 0; }
+
+function dropAppSession(){
+  try{ localStorage.removeItem(APP_TOKEN_KEY); }catch(e){}
+  ssRemove(ADMIN_TOKEN_KEY);
+  STATE.appUnlocked = false; STATE.isAdmin = false; STATE.isGuest = false;
+}
+const LOGOUT_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>';
+
+/* ออกจากระบบ — ลบ token พนักงาน + ผู้ดูแลออกจากเครื่องนี้ แล้วกลับไปหน้าใส่รหัส
+   ล้างชื่อผู้บันทึกด้วย (เครื่องกลางที่หลายคนใช้ คนถัดไปจะได้กรอกชื่อตัวเอง)
+   ข้อมูลตาราง Low/High ที่เก็บในเครื่องยังอยู่ — ไม่ใช่ข้อมูลส่วนตัว และทำให้เข้าใหม่แล้วโหลดเร็ว */
+async function logoutApp(){
+  if(!(await appConfirm('คุณต้องการยืนยันหรือไม่?\n\nออกจากระบบในเครื่องนี้\nครั้งหน้าต้องใส่รหัสผ่านใหม่', { okText:'ออกจากระบบ', danger:true }))) return;
+  dropAppSession();
+  clearLock();
+  STATE.operator = '';
+  try{ localStorage.removeItem(OPERATOR_KEY); }catch(e){}
+  STATE.tab = 'add';
+  addRows = [ makeEmptyRow() ];
+  locAddDrafts = {}; moveUi = {};
+  searchQuery = '';
+  render();
+  showToast('ออกจากระบบแล้ว', 'ok');
+}
+
+// ไม่มีสิทธิ์ผู้ดูแล → กลับไปหน้าเพิ่มสินค้า (ปกติไม่เกิด เพราะพนักงานไม่เห็นเมนูผู้ดูแลอยู่แล้ว)
+function dropAdminSession(){
+  STATE.isAdmin = !!getAdminToken();
+  if(!canUseTab(STATE.tab)) STATE.tab = 'add';
+}
+
+function gsRun(fnName, ...args){
+  if(STATE.isGuest && GUEST_SIM_FNS.includes(fnName)) return guestSimulate(fnName, args);
+  if(TOKEN_FNS.includes(fnName)) args.unshift(getAppToken());
+  else if(ADMIN_TOKEN_FNS.includes(fnName)) args.unshift(getAdminToken());
+  return new Promise((resolve, reject) => {
+    apiCall(fnName, args).then(resolve, err => {
+        const msg = (err && err.message) ? String(err.message) : String(err || '');
+        if(msg.indexOf('AUTH_ADMIN::') >= 0){
+          dropAdminSession();
+          showToast('เมนูนี้สำหรับผู้ดูแลเท่านั้น', 'warn');
+          const e = new Error('ไม่มีสิทธิ์ผู้ดูแล'); e.silent = true;
+          render(); reject(e); return;
+        }
+        if(msg.indexOf('AUTH::') >= 0){
+          // token หมดอายุ / ผู้ดูแลเปลี่ยนรหัส → กลับไปหน้าใส่รหัส (เด้งครั้งเดียว ไม่ซ้ำทุกคำขอ)
+          if(STATE.appUnlocked){
+            dropAppSession();
+            showToast('กรุณาใส่รหัสผ่านอีกครั้ง', 'warn');
+            render();
+          }
+          const e = new Error('กรุณาใส่รหัสผ่านทีมงานอีกครั้ง'); e.silent = true;
+          reject(e); return;
+        }
+        if(msg.indexOf('GUEST::') >= 0){
+          showToast('โหมดผู้เยี่ยมชม — ไม่บันทึกข้อมูลลง Google Sheet', 'warn');
+          const e = new Error('โหมดผู้เยี่ยมชม'); e.silent = true;
+          reject(e); return;
+        }
+        const paused = maintenanceTextOf(err);
+        if(paused){
+          applyLock({ message: paused, banner: (STATE.locked && STATE.locked.banner) || false });
+          const e = new Error(paused); e.silent = true;   // ล็อกปุ่มเงียบ ๆ ไม่เด้งข้อความ
+          render();
+          reject(e);
+          return;
+        }
+        reject(err);
+      });
+  });
+}
+
+/* เรียก Apps Script ผ่าน fetch (แทน google.script.run ที่ใช้ได้แค่ในหน้าของ Apps Script)
+   ส่งแบบ text/plain → เบราว์เซอร์ไม่ต้องถาม CORS ก่อน (Apps Script ตอบ preflight ไม่ได้) */
+async function apiCall(fnName, args){
+  if(/ใส่รหัสของคุณ/.test(API_URL)) throw new Error('ยังไม่ได้ตั้ง API_URL ในไฟล์ index.html');
+  let res;
+  try{
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fnName, args: args }),
+      redirect: 'follow'
+    });
+  }catch(e){
+    throw new Error('ติดต่อ server ไม่ได้ — ตรวจสอบอินเทอร์เน็ต');
+  }
+  let j;
+  try{ j = await res.json(); }
+  catch(e){ throw new Error('server ตอบกลับไม่ถูกต้อง (' + res.status + ') — ตรวจ API_URL และการ Deploy แบบ Anyone'); }
+  if(!j || !j.ok) throw new Error((j && j.error) || 'เกิดข้อผิดพลาด');
+  return j.result === undefined ? null : j.result;
+}
+
+/* ============================= ล็อกการแก้ไขชั่วคราว =============================
+   ผู้ดูแลสั่ง pauseApp() ฝั่ง server → หน้าจอพนักงานยังเป็นหน้าปกติทุกอย่าง ค้นหาได้เหมือนเดิม
+   แต่ปุ่มบันทึก / เพิ่ม / ลบ จะจางลงและกดไม่ติด (ใส่ disabled ให้ เบราว์เซอร์จึงไม่ส่งคลิกเลย)
+   ถ้ามีใครเปิดแอปค้างไว้ก่อนล็อกแล้วกดปุ่มทัน server จะปฏิเสธพร้อมเครื่องหมาย MAINTENANCE::
+   หน้าเว็บจับสัญญาณนั้นแล้วล็อกปุ่มให้เงียบ ๆ ไม่มี error เด้ง */
+const MAINTENANCE_MARK = 'MAINTENANCE::';
+let lockPollTimer = null;
+
+// ปุ่มทั้งหมดที่ถือว่าเป็น "การเขียนข้อมูล" — ตัวอื่นอย่างแท็บและปุ่มรีเฟรชยังใช้ได้ปกติ
+const ACTION_SELECTORS = ['#btn-save-rows','#btn-add-row','#btn-add-same','#btn-clear-rows','[data-remove-row]',
+  '[data-save-qty]','[data-delete-item]','[data-loc-add-submit]','[data-delete-high]','[data-move-submit]'];
+
+function maintenanceTextOf(err){
+  const m = (err && err.message) ? String(err.message) : String(err || '');
+  const i = m.indexOf(MAINTENANCE_MARK);
+  return i >= 0 ? (m.slice(i + MAINTENANCE_MARK.length).trim() || 'ระบบกำลังปรับปรุงข้อมูล') : null;
+}
+
+function applyLock(info){
+  STATE.locked = info || { message:'ระบบกำลังปรับปรุงข้อมูล', banner:false };
+  // ถามสถานะซ้ำทุก 1 นาที (ก้อนเล็กมาก) พอผู้ดูแลปลดล็อก ปุ่มจะกลับมาเอง
+  if(!lockPollTimer){
+    lockPollTimer = setInterval(async () => {
+      try{
+        const st = await gsRun('getLockState');
+        if(!st){ clearLock(); render(); }
+      }catch(e){ /* ถามไม่สำเร็จก็ปล่อยไว้ ค่อยถามใหม่รอบหน้า */ }
+    }, 60000);
+  }
+}
+
+function clearLock(){
+  STATE.locked = null;
+  if(lockPollTimer){ clearInterval(lockPollTimer); lockPollTimer = null; }
+}
+
+// ใส่ disabled ให้ปุ่มเขียนข้อมูลทุกปุ่มบนหน้าจอ — กดแล้วไม่มีอะไรเกิดขึ้น
+function lockActionButtons(){
+  ACTION_SELECTORS.forEach(sel => {
+    document.querySelectorAll(sel).forEach(btn => {
+      btn.disabled = true;
+      btn.style.opacity = '0.4';
+      btn.style.cursor = 'not-allowed';
+    });
+  });
+}
+
+// ไม่เด้ง error ให้พนักงานงงตอนระบบถูกล็อก
+function failToast(prefix, err){
+  if(err && err.silent) return;
+  showToast(prefix + ((err && err.message) || err), 'danger');
+}
+
+/* ============================= CRASH-SAFE STORAGE ============================= */
+function lsGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
+function lsSet(key, value){ try{ localStorage.setItem(key, value); }catch(e){} }
+function ssGet(key){ try{ return sessionStorage.getItem(key); }catch(e){ return null; } }
+function ssSet(key, value){ try{ sessionStorage.setItem(key, value); }catch(e){} }
+function ssRemove(key){ try{ sessionStorage.removeItem(key); }catch(e){} }
+
+const OPERATOR_KEY = 'rackfind_operator';
+// v2.0: ล้างค่าของระบบเก่า (ธง "ปลดล็อกแล้ว" กับรหัสผู้ดูแลที่เคยเก็บเป็นตัวหนังสือในเครื่อง)
+try{ localStorage.removeItem('rackfind_app_unlocked'); }catch(e){}
+ssRemove('rackfind_admin'); ssRemove('rackfind_admin_code');
+ssRemove(ADMIN_TOKEN_KEY);   // v3: สิทธิ์ผู้ดูแลอยู่ใน token ใบเดียวแล้ว
+
+let STATE = {
+  locked: null,        // ผู้ดูแลล็อกการแก้ไขอยู่ (null = ใช้งานปกติ) — ดู/ค้นหาได้ แต่ปุ่มกดไม่ติด
+  masterCount: 0, low: [], high: [], log: [],
+  operator: lsGet(OPERATOR_KEY) || '',
+  tab: 'add',
+  loaded: false,
+  busy: false,
+  isAdmin: !!getAdminToken(),
+  isGuest: tokenRole(getAppToken()) === 'guest',
+  appUnlocked: !!getAppToken()
+};
+
+/* ============================= ITEM MASTER (ถามทีละรหัสจาก server) =============================
+   เดิมโหลด Master ทั้งก้อน 112,106 รายการ (~13.8 MB) ลงมือถือทุกครั้งที่เปิดแอป
+   ตอนนี้ถามเฉพาะรหัสที่พนักงานพิมพ์/ยิงจริง แล้วจำคำตอบไว้ในเครื่องตลอดที่เปิดแอปอยู่
+   ITEM_CACHE: มีค่า = เจอ · null = ไม่มีในฐานข้อมูล · ไม่มี key = ยังไม่รู้ (กำลังค้นหา) */
+const ITEM_CACHE = new Map();
+const ITEM_PENDING = new Map();
+
+function masterLookup(code){
+  const q = String(code === null || code === undefined ? '' : code).trim();
+  if(!q) return null;
+  return ITEM_CACHE.has(q) ? ITEM_CACHE.get(q) : undefined; // undefined = ยังไม่รู้
+}
+
+function lookupItemAsync(code){
+  const q = String(code === null || code === undefined ? '' : code).trim();
+  if(!q) return Promise.resolve(null);
+  if(ITEM_CACHE.has(q)) return Promise.resolve(ITEM_CACHE.get(q));
+  if(ITEM_PENDING.has(q)) return ITEM_PENDING.get(q);
+  const p = gsRun('lookupItem', q)
+    .then(res => { ITEM_CACHE.set(q, res || null); ITEM_PENDING.delete(q); return res || null; })
+    .catch(err => { ITEM_PENDING.delete(q); throw err; });
+  ITEM_PENDING.set(q, p);
+  return p;
+}
+
+/* เติม ITEM_CACHE ล่วงหน้าจากข้อมูลที่โหลดมาอยู่แล้ว (Low Rack + High Rack)
+   สินค้าที่เคยขึ้นชั้นแล้วมีทั้งรหัส ชื่อ และบาร์โค้ดติดมากับแถวอยู่แล้ว — ไม่ต้องถาม server ซ้ำ
+   ครอบคลุมสินค้าที่อยู่บนชั้นจริงเกือบทั้งหมด (~14,000 รายการ) ทำให้ส่วนใหญ่ขึ้นชื่อทันที
+   เหลือแค่สินค้าที่ไม่เคยขึ้นชั้นเลยที่ต้องรอ server ~1-2 วินาที */
+function seedItemCache(){
+  const add = (code, obj) => {
+    const k = String(code === null || code === undefined ? '' : code).trim();
+    if(k && !ITEM_CACHE.has(k)) ITEM_CACHE.set(k, obj);
+  };
+  const feed = (rows, itemKey, descKey, bcKey) => {
+    for(let i = 0; i < rows.length; i++){
+      const r = rows[i];
+      const desc = String(r[descKey] === null || r[descKey] === undefined ? '' : r[descKey]).trim();
+      const no = String(r[itemKey] === null || r[itemKey] === undefined ? '' : r[itemKey]).trim();
+      if(!no || !desc) continue;
+      const obj = { item_no: no, item_desc: desc, barcode: String(r[bcKey] === null || r[bcKey] === undefined ? '' : r[bcKey]).trim() };
+      add(no, obj);
+      add(obj.barcode, obj);
+    }
+  };
+  feed(STATE.high, 'item_no', 'item_desc', 'barcode');
+  feed(STATE.low,  'item_no', 'item_desc', 'barcode');
+}
+
+// หน่วงก่อนยิงถาม server — พิมพ์รัวหรือยิงบาร์โค้ดจะถามแค่ครั้งเดียวตอนหยุดพิมพ์
+const LOOKUP_DELAY = 350;
+const lookupTimers = {};
+function debouncedLookup(key, code, cb){
+  clearTimeout(lookupTimers[key]);
+  lookupTimers[key] = setTimeout(() => {
+    lookupItemAsync(code)
+      .then(res => cb(res, code))
+      .catch(() => cb('error', code));
+  }, LOOKUP_DELAY);
+}
+
+function showToast(msg, kind){
+  kind = kind || 'ok';
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = 'toast pointer-events-auto px-4 py-2.5 rounded-full text-sm font-medium shadow-lg ' +
+    (kind==='ok' ? 'bg-[#1C2536] text-white' : kind==='danger' ? 'bg-[#C4453A] text-white' : 'bg-[#FBF0DC] text-[#C9820F]');
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(()=> el.remove(), 3000);
+}
+
+/* ============================= กล่องยืนยันของแอปเอง =============================
+   ใช้แทน confirm() ของเบราว์เซอร์ — กล่องของเบราว์เซอร์จะมีหัว "An embedded page at ...googleusercontent.com says" ซึ่งแก้ไม่ได้
+   appConfirm(ข้อความ, { okText, cancelText, danger }) → Promise<true|false> · Enter = ยืนยัน · Esc / แตะพื้นหลัง = ยกเลิก */
+function appConfirm(message, opts){
+  opts = opts || {};
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.className = 'fixed inset-0 z-[60] flex items-center justify-center px-4 bg-black/40 fade-in';
+    wrap.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5" role="dialog" aria-modal="true">
+        <div data-cf-msg class="text-sm text-[#1C2536] leading-relaxed mb-5" style="white-space:pre-line"></div>
+        <div class="flex gap-2">
+          <button data-cf-cancel class="flex-1 rounded-xl py-2.5 text-sm font-semibold border border-[#E3E6EC] text-[#5C6B84] bg-white">${escapeHtml(opts.cancelText || 'ยกเลิก')}</button>
+          <button data-cf-ok class="flex-1 rounded-xl py-2.5 text-sm font-semibold text-white" style="background:${opts.danger ? '#C4453A' : '#1C2536'}">${escapeHtml(opts.okText || 'ยืนยัน')}</button>
+        </div>
+      </div>`;
+    wrap.querySelector('[data-cf-msg]').textContent = String(message || '');
+    const done = (v) => { document.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(v); };
+    const onKey = (e) => {
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(false); }
+      else if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); done(true); }
+    };
+    wrap.querySelector('[data-cf-ok]').addEventListener('click', () => done(true));
+    wrap.querySelector('[data-cf-cancel]').addEventListener('click', () => done(false));
+    wrap.addEventListener('click', (e) => { if(e.target === wrap) done(false); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(wrap);
+    try{ wrap.querySelector('[data-cf-ok]').focus(); }catch(e){}
+  });
+}
+
+function setCaretToEnd(el){
+  if(!el) return;
+  try{ const n = el.value.length; el.setSelectionRange(n, n); }catch(e){ /* ช่องบางชนิดไม่รองรับ — ข้ามไป */ }
+}
+
+function digitsOnly(el, maxLen){
+  const before = el.value;
+  let v = before.replace(/[^0-9]/g, '');
+  if(maxLen) v = v.slice(0, maxLen);
+  if(v !== before){
+    const pos = el.selectionStart;
+    el.value = v;
+    try{ const p = Math.max(0, (pos || v.length) - (before.length - v.length)); el.setSelectionRange(p, p); }catch(e){}
+  }
+  return el.value;
+}
+
+function fmtDateTime(iso){
+  if(iso === '' || iso === null || iso === undefined) return '-';
+  try{
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('th-TH', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'});
+  }catch(e){ return String(iso); }
+}
+
+/* ============================= วันหมดอายุ =============================
+   พนักงานพิมพ์ตัวเลขรวด ddmmyy (6 หลัก) หรือ ddmmyyyy (8 หลัก) ระบบใส่ขีด / ให้เอง
+   ปีใส่ได้ทั้ง พ.ศ. และ ค.ศ. — ระบบแยกให้เอง (ดูหมายเหตุใต้ฟังก์ชัน expiryParse)
+   ไม่กรอกก็ได้ — ปล่อยว่างแล้วแสดงเป็น "-" */
+function formatExpiryInput(el){
+  const before = el.value;
+  const d = before.replace(/[^0-9]/g, '').slice(0, 8);   // รับได้ทั้ง ddmmyy และ ddmmyyyy
+  let v = d;
+  if(d.length > 4) v = d.slice(0,2) + '/' + d.slice(2,4) + '/' + d.slice(4);
+  else if(d.length > 2) v = d.slice(0,2) + '/' + d.slice(2);
+  if(before !== v){ el.value = v; setCaretToEnd(el); }
+  return d;
+}
+
+/* ===================== ปี พ.ศ. หรือ ค.ศ. ระบบเดาให้เอง =====================
+   พนักงานคนละคนกรอกคนละแบบแน่นอน — บางคน 311226 (ค.ศ.) บางคน 311269 (พ.ศ.)
+   ถ้าไม่จัดการ 311269 จะกลายเป็นวันหมดอายุปี 2069 ไปนอนอยู่ในชีตแบบเงียบ ๆ
+
+   วิธีตัดสิน: ลองแปลงทั้ง 2 แบบ แล้วเลือกอันที่ตกอยู่ในช่วงที่เป็นไปได้จริง
+     ปี 2 หลัก "26" → ค.ศ. 2026 ✓  (ถ้าคิดเป็น พ.ศ. จะได้ ค.ศ. 1983 เป็นไปไม่ได้)
+     ปี 2 หลัก "69" → พ.ศ. 2569 = ค.ศ. 2026 ✓  (ถ้าคิดเป็น ค.ศ. จะได้ 2069 ไกลเกินจริง)
+   สองแบบไม่มีทางชนกัน เพราะเลขปีห่างกัน 43 — ตัดสินได้แน่นอนไปจนถึงปี ค.ศ. 2057
+   พิมพ์ปีเต็ม 4 หลักก็ได้ ทั้ง 2026 และ 2569 */
+const EXP_YEARS_BACK = 3;    // ของที่หมดอายุแล้ว ย้อนหลังได้ถึง 3 ปี
+const EXP_YEARS_AHEAD = 10;  // ของอายุยาว เช่น กระป๋อง/เครื่องดื่ม ~10 ปี
+
+function isRealDate(y, m, d){
+  const dt = new Date(y, m-1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m-1 && dt.getDate() === d;
+}
+function inExpiryWindow(y){
+  const nowY = new Date().getFullYear();
+  return y >= nowY - EXP_YEARS_BACK && y <= nowY + EXP_YEARS_AHEAD;
+}
+function ymdText(y, m, d){
+  return y + '-' + String(m).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+}
+
+// reason: empty · short (ยังพิมพ์ไม่ครบ) · badday (วันที่ไม่มีจริง) · badyear (ปีเพี้ยน) · ok
+function expiryParse(digits){
+  const s = String(digits || '').replace(/[^0-9]/g, '');
+  if(!s) return { iso:'', reason:'empty' };
+  if(s.length !== 6 && s.length !== 8) return { iso:'', reason:'short' };
+  const dd = +s.slice(0,2), mm = +s.slice(2,4);
+  if(mm < 1 || mm > 12 || dd < 1 || dd > 31) return { iso:'', reason:'badday' };
+
+  let candidates;
+  if(s.length === 8){
+    const y = +s.slice(4);
+    candidates = [ y >= 2400 ? y - 543 : y ];   // 2569 → 2026
+  }else{
+    const yy = +s.slice(4,6);
+    candidates = [ 2000 + yy, 1957 + yy ];      // ค.ศ. 26 → 2026 · พ.ศ. 69 → 2569 → 2026
+  }
+  for(let i = 0; i < candidates.length; i++){
+    const y = candidates[i];
+    if(isRealDate(y, mm, dd) && inExpiryWindow(y)) return { iso: ymdText(y, mm, dd), reason:'ok' };
+  }
+  for(let i = 0; i < candidates.length; i++){
+    if(isRealDate(candidates[i], mm, dd)) return { iso:'', reason:'badyear' };
+  }
+  return { iso:'', reason:'badday' };
+}
+
+function expiryDigitsToIso(d){
+  return expiryParse(d).iso || null;
+}
+
+// ข้อความใต้ช่องกรอก — บอกให้ชัดว่าระบบตีความวันไหน ทั้ง ค.ศ. และ พ.ศ.
+function expiryHintText(parsed){
+  if(parsed.reason === 'empty')  return 'ไม่กรอกก็ได้ · ใส่ปี พ.ศ. หรือ ค.ศ. ก็ได้';
+  if(parsed.reason === 'short')  return 'พิมพ์ให้ครบ วว/ดด/ปป เช่น 311226 หรือ 311269';
+  if(parsed.reason === 'badday') return 'ไม่มีวันที่นี้จริง ตรวจสอบวันและเดือนอีกครั้ง';
+  if(parsed.reason === 'badyear')return 'ปีไม่น่าจะถูก — ใส่ 2 หลักท้ายของ ค.ศ. (26) หรือ พ.ศ. (69)';
+  const info = expiryInfo(parsed.iso);
+  const note = expiryNote(info);
+  return isoToThaiLong(parsed.iso) + (note ? ' · ' + note : '');
+}
+
+function expiryErrorText(digits){
+  const p = expiryParse(digits);
+  if(p.reason === 'short')   return 'ยังพิมพ์ไม่ครบ — วว/ดด/ปป เช่น 311226 หรือ 311269';
+  if(p.reason === 'badyear') return 'ปีไม่น่าจะถูก — ใส่ 2 หลักท้ายของ ค.ศ. (26) หรือ พ.ศ. (69)';
+  return 'ไม่ถูกต้อง — ไม่มีวันที่นี้จริง';
+}
+
+const TH_MONTH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+function isoToDigits(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? (m[3] + m[2] + m[1]) : '';   // เก็บปีเต็ม 4 หลัก จะได้ไม่กำกวมตอนกลับมาแก้
+}
+function isoToDisplay(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if(m) return m[3] + '/' + m[2] + '/' + m[1];
+  return iso ? String(iso) : '';
+}
+// เขียนเต็มทั้ง 2 ปี ใช้ยืนยันกับพนักงานว่าระบบเข้าใจตรงกับที่ตั้งใจ
+function isoToThaiLong(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if(!m) return '';
+  const y = +m[1];
+  return (+m[3]) + ' ' + TH_MONTH[(+m[2]) - 1] + ' ' + y + ' (พ.ศ. ' + (y + 543) + ')';
+}
+function expiryInputValue(iso){
+  const d = isoToDigits(iso);
+  return d ? (d.slice(0,2) + '/' + d.slice(2,4) + '/' + d.slice(4)) : '';
+}
+
+// คืนสถานะไว้ทำสีเตือน: หมดอายุแล้ว = แดง, เหลือไม่เกิน 30 วัน = เหลือง
+function expiryInfo(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if(!m) return { text:'-', tone:'none', days:null };
+  const dt = new Date(+m[1], +m[2]-1, +m[3]);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = Math.round((dt - today) / 86400000);
+  let tone = 'ok';
+  if(days < 0) tone = 'expired';
+  else if(days <= 30) tone = 'soon';
+  return { text: isoToDisplay(iso), tone: tone, days: days };
+}
+function expiryClass(tone){
+  return tone === 'expired' ? 'exp-expired' : tone === 'soon' ? 'exp-soon' : '';
+}
+function expiryNote(info){
+  if(info.tone === 'expired') return 'หมดอายุแล้ว ' + Math.abs(info.days) + ' วัน';
+  if(info.tone === 'soon') return info.days === 0 ? 'หมดอายุวันนี้' : 'เหลือ ' + info.days + ' วัน';
+  return '';
+}
+
+// บรรทัด "แก้ไขล่าสุด" — ใช้ updated_by/updated_at ถ้ามี ถ้ายังไม่เคยแก้ก็ใช้คนที่เพิ่มครั้งแรก
+function lastTouch(r){
+  const who = String(r.updated_by || r.user || '').trim();
+  const when = r.updated_at || r.timestamp || '';
+  return { who: who || '-', when: when };
+}
+
+/* server ส่ง Low/High มาเป็นตาราง { cols, rows } เพื่อไม่ต้องส่งชื่อคอลัมน์ซ้ำทุกแถว
+   (LowRack 4.98 → 2.45 MB · HighRack 2.48 → 1.70 MB)
+   ประกอบกลับเป็น object ตรงนี้ครั้งเดียวตอนโหลด โค้ดส่วนอื่นของแอปจึงไม่ต้องแก้เลย */
+function expandTable(t){
+  if(!t) return [];
+  if(Array.isArray(t)) return t; // เผื่อได้รูปแบบเดิมมา
+  const cols = t.cols || [], rows = t.rows || [];
+  const out = new Array(rows.length);
+  for(let i = 0; i < rows.length; i++){
+    const o = {}, r = rows[i];
+    for(let j = 0; j < cols.length; j++) o[cols[j]] = r[j];
+    out[i] = o;
+  }
+  return out;
+}
+
+/* ============================= เก็บตารางไว้ในเครื่อง (v1.6) =============================
+   เก็บ LowRack / HighRack ล่าสุดไว้ใน IndexedDB ของมือถือ + เลขเวอร์ชันจาก server
+   เปิดแอปครั้งถัดไป: โชว์ของในเครื่องทันที แล้วถาม server ว่ามีอะไรเปลี่ยนไหม (ส่งเฉพาะตารางที่เปลี่ยน)
+   ทุกขั้นห่อ try/catch — ถ้าเครื่องไม่รองรับหรือที่เก็บเต็ม แอปก็ทำงานแบบเดิม (โหลดจาก server ทั้งหมด) */
+const TABLE_CACHE_KEY = 'sl_tables_v1';
+function idbOpen(){
+  return new Promise((resolve, reject) => {
+    try{
+      const req = indexedDB.open('stock_location_lite', 1);
+      req.onupgradeneeded = () => { try{ req.result.createObjectStore('kv'); }catch(e){} };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }catch(e){ reject(e); }
+  });
+}
+async function idbGet(key){
+  try{
+    const db = await idbOpen();
+    return await new Promise((resolve) => {
+      const r = db.transaction('kv', 'readonly').objectStore('kv').get(key);
+      r.onsuccess = () => resolve(r.result || null);
+      r.onerror = () => resolve(null);
+    });
+  }catch(e){ return null; }
+}
+async function idbSet(key, val){
+  try{
+    const db = await idbOpen();
+    await new Promise((resolve) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(val, key);
+      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
+    });
+  }catch(e){ /* เก็บไม่ได้ก็ไม่เป็นไร */ }
+}
+
+// รวมผลจาก server กับของในเครื่อง → ตารางที่ใช้จริง + บันทึกเวอร์ชันใหม่ลงเครื่อง
+/* v2.1: server ส่ง HighRack มาแค่แถวที่เพิ่ม/แก้ (highDelta) → เอาไปรวมกับตารางในเครื่อง
+   - แถว id เดิม = แทนที่ · id ใหม่ = ต่อท้าย · มี ids มาด้วย = ตัดแถวที่ไม่อยู่ในรายการ (ถูกลบไปแล้ว)
+   - รวมแล้วจำนวนไม่ตรงกับ server → คืน null ให้ขอทั้งตารางใหม่ (กันข้อมูลเพี้ยน) */
+function mergeHighDelta(cachedHigh, delta){
+  if(!cachedHigh || !cachedHigh.cols || !cachedHigh.rows || !delta) return null;
+  const iId = cachedHigh.cols.indexOf('id');
+  if(iId < 0) return null;
+  let rows = cachedHigh.rows.slice();
+  const pos = new Map();
+  rows.forEach((r, i) => pos.set(r[iId], i));
+  (delta.rows || []).forEach(r => {
+    const id = r[iId];
+    if(pos.has(id)) rows[pos.get(id)] = r;
+    else { pos.set(id, rows.length); rows.push(r); }
+  });
+  if(delta.ids){
+    const keep = new Set(delta.ids);
+    rows = rows.filter(r => keep.has(r[iId]));
+  }
+  if(rows.length !== delta.count) return null;
+  return { cols: cachedHigh.cols, rows: rows };
+}
+
+async function applyTables(data, cached){
+  const low = data.low || (cached && cached.lowVer === data.lowVer ? cached.low : null);
+  let high = data.high || (cached && cached.highVer === data.highVer ? cached.high : null);
+  if(!high && data.highDelta) high = mergeHighDelta(cached && cached.high, data.highDelta);
+  if(!low || !high) return false;   // ของในเครื่องหาย/ไม่ตรง → ให้คนเรียกขอใหม่ทั้งหมด
+  STATE.low = expandTable(low); STATE.high = expandTable(high);
+  if(data.low || data.high || data.highDelta) idbSet(TABLE_CACHE_KEY, { lowVer: data.lowVer, highVer: data.highVer, low, high });
+  return true;
+}
+
+async function loadInitial(forceFresh){
+  const cached = forceFresh ? null : await idbGet(TABLE_CACHE_KEY);
+  const have = cached ? { low: cached.lowVer, high: cached.highVer,
+    highCount: (cached.high && cached.high.rows) ? cached.high.rows.length : -1 } : {};
+  let data = await gsRun('getInitialDataV2', !!forceFresh, have);
+  if(!(await applyTables(data, cached))){
+    data = await gsRun('getInitialDataV2', false, {});
+    await applyTables(data, null);
+  }
+  if(data && data.locked) applyLock(data.locked); else clearLock();
+  STATE.masterCount = data.masterCount || 0; STATE.log = data.log || [];
+  if(data.depts) STATE.depts = data.depts;   // { map: prefix → ชื่อแผนก, order: [...] } จากแท็บ Dept (เฉพาะผู้ดูแล)
+  STATE.masterKnown = true;   // v2.1: รู้จำนวนจริงจาก server แล้ว ค่อยเตือนสีแดงถ้าเป็น 0
+  return data;
+}
+
+/* ============================= DATA REFRESH ============================= */
+async function refreshData(silent){
+  try{
+    await loadInitial(true);
+    ITEM_CACHE.clear(); // กดรีเฟรช = ให้ไปถามชื่อสินค้าใหม่ เผื่อมีการแก้ Master
+    seedItemCache();
+    if(!silent) showToast('อัพเดทข้อมูลล่าสุดแล้ว', 'ok');
+  }catch(err){
+    if(!silent) showToast('รีเฟรชไม่สำเร็จ: ' + (err.message||err), 'danger');
+  }
+  render();
+}
+
+// หน้าในกลุ่ม Admin (มือถือรวมเป็นปุ่มเดียว) — จำหน้าที่เปิดล่าสุดไว้ กดปุ่ม Admin ครั้งหน้าจะกลับมาที่เดิม
+function isAdminTab(){ return STATE.tab === 'dashboard' || STATE.tab === 'manage'; }
+let lastAdminTab = 'dashboard';
+
+function switchTab(key){
+  if(key === 'admin') key = lastAdminTab;
+  if(key === 'dashboard' || key === 'manage') lastAdminTab = key;
+  STATE.tab = key;
+  render();
+}
+
+function prependLog(entries){
+  if(!entries) return;
+  const list = Array.isArray(entries) ? entries : [entries];
+  STATE.log = list.filter(Boolean).concat(STATE.log).slice(0, 100);
+}
+
+/* แถบแจ้งเตือนตอนถูกล็อก — ปกติไม่แสดง (พนักงานเห็นแค่ปุ่มจาง ๆ กดไม่ติด)
+   ถ้าอยากให้บอกเหตุผลด้วย ตั้ง MAINTENANCE_BANNER = 1 ที่ Script Properties */
+function renderLockBanner(){
+  if(!STATE.locked || !STATE.locked.banner) return '';
+  return `
+  <div class="bg-[#FBF0DC] border-b border-[#F0DFB8]">
+    <div class="max-w-5xl mx-auto px-4 md:px-6 py-2 flex items-center gap-2 text-[#C9820F]">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+      <span class="text-[12px] font-semibold leading-snug">${escapeHtml(STATE.locked.message)}</span>
+    </div>
+  </div>`;
+}
+
+/* ============================= โหมดผู้เยี่ยมชม (GUEST_PASSCODE) =============================
+   หน้าตาและการใช้งานเหมือนพนักงานทุกอย่าง — เพิ่ม / แก้ / ลบ / ย้าย ได้ และเห็นผลบนจอทันที
+   แต่ทั้งหมดเกิดแค่ในเครื่องนี้ ไม่ส่งไป server · กดรีเฟรช ⟳ หรือเปิดแอปใหม่ = กลับเป็นข้อมูลจริงในชีต
+   server กันอีกชั้น: token ผู้เยี่ยมชมเรียกคำสั่งเขียนข้อมูลไม่ได้ (requireWriter_) */
+function renderGuestBanner(){
+  if(!STATE.isGuest) return '';
+  return `
+  <div class="bg-[#EEF4FF] border-b border-[#D6E2FB]">
+    <div class="max-w-5xl mx-auto px-4 md:px-6 py-2 flex items-center gap-2 text-[#2F5BB7]">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      <span class="text-[12px] font-semibold leading-snug">โหมดผู้เยี่ยมชม · ทดลองใช้ได้ทุกอย่าง แต่ไม่มีข้อมูลใดถูกบันทึกลง Google Sheet</span>
+    </div>
+  </div>`;
+}
+
+function guestSimulate(fnName, args){
+  const now = new Date().toISOString();
+  const log = (op, action, details) => ({ timestamp: now, user: op || 'ผู้เยี่ยมชม', action: action, details: details || '' });
+  let out;
+  if(fnName === 'saveHighRackRows'){
+    const [rows, op] = args;
+    const newRows = (rows || []).map((r, i) => {
+      const m = masterLookup(r.item_no) || null;
+      return {
+        id: 'guest_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+        location_id: r.location_id, item_no: m ? m.item_no : r.item_no,
+        item_desc: r.item_desc || (m ? m.item_desc : ''), barcode: r.barcode || (m ? m.barcode : ''),
+        qty: Number(r.qty) || 0, facing: r.facing || '', user: op, timestamp: now,
+        expiry: r.expiry || '', updated_by: op, updated_at: now
+      };
+    });
+    out = { newRows, logs: newRows.map(r => log(op, 'เพิ่มสินค้า (High Rack)', 'Location ' + r.location_id + ' · Item ' + r.item_no + ' · Qty ' + r.qty)) };
+  }else if(fnName === 'deleteHighRow'){
+    const [id, op] = args;
+    out = { id, log: log(op, 'ลบสินค้า (High Rack)', '') };
+  }else if(fnName === 'updateHighRackRow'){
+    const [id, qty, expiry, op] = args;
+    const cur = STATE.high.find(r => r.id === id) || {};
+    out = { id, qty: (qty === '' || qty == null) ? (cur.qty || 0) : (Number(qty) || 0),
+      expiry: expiry == null ? (cur.expiry || '') : expiry, updated_by: op, updated_at: now, log: log(op, 'แก้ไขข้อมูล (High Rack)', '') };
+  }else if(fnName === 'moveHighLocation'){
+    const [from, to, op, ids] = args;
+    const pick = ids && ids.length ? new Set(ids) : null;
+    const moved = STATE.high.filter(r => String(r.location_id || '').trim() === from && (!pick || pick.has(r.id))).map(r => r.id);
+    out = { from, to, ids: moved, requested: pick ? pick.size : moved.length, updated_by: op, updated_at: now,
+      logs: moved.map(() => log(op, 'แก้ไขข้อมูล (ย้าย Location)', 'Location ' + to + ' · ย้ายจาก ' + from)) };
+  }
+  setTimeout(() => showToast('โหมดผู้เยี่ยมชม — ไม่ได้บันทึกลงชีตจริง', 'warn'), 400);
+  return new Promise(resolve => setTimeout(() => resolve(out), 250));   // หน่วงนิดนึงให้รู้สึกเหมือนบันทึกจริง
+}
+
+/* ============================= สแกนบาร์โค้ดด้วยกล้อง (มือถือ) =============================
+   ปุ่ม 📷 ในช่อง Item No / Barcode (เห็นเฉพาะจอมือถือ) → เปิดกล้องหลัง → เจอบาร์โค้ดแล้วเติมเลขให้เอง
+   แล้วระบบดึงชื่อสินค้าเหมือนพิมพ์เอง · ใช้ html5-qrcode (โหลดเมื่อกดครั้งแรก)
+   ต้องเปิดผ่าน https และเบราว์เซอร์ปกติ (Safari / Chrome) — เบราว์เซอร์ในแอปแชทอาจไม่ให้ใช้กล้อง */
+const SCAN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>';
+function scanBtn(targetSel, nextSel){
+  return `<button type="button" data-scan-target="${escapeHtml(targetSel)}" data-scan-next="${escapeHtml(nextSel || '')}" title="สแกนบาร์โค้ด"
+    class="md:hidden absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center text-[#1C2536] bg-[#F5A623]/90 active:bg-[#F5A623]">${SCAN_ICON}</button>`;
+}
+
+function loadScanLib(){
+  if(window.Html5Qrcode) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = () => window.Html5Qrcode ? resolve() : reject(new Error('โหลดตัวสแกนไม่สำเร็จ'));
+    s.onerror = () => reject(new Error('โหลดตัวสแกนไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ต'));
+    document.head.appendChild(s);
+  });
+}
+
+let scannerOpen = false;
+async function openScanner(targetSel, nextSel){
+  if(scannerOpen) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showToast('เปิดกล้องไม่ได้ — ให้เปิดแอปใน Safari หรือ Chrome (ไม่ใช่ในแอปแชท)', 'warn'); return;
+  }
+  scannerOpen = true;
+  const wrap = document.createElement('div');
+  wrap.className = 'fixed inset-0 z-[70] bg-black/90 flex flex-col';
+  wrap.innerHTML = `
+    <div class="flex items-center justify-between px-4 py-3 text-white">
+      <span class="text-sm font-semibold">สแกนบาร์โค้ด</span>
+      <button data-scan-close class="px-3 py-1.5 rounded-full bg-white/15 text-sm font-medium">ยกเลิก</button>
+    </div>
+    <div class="flex-1 flex items-center justify-center px-3">
+      <div id="scan-view" class="w-full max-w-md rounded-xl overflow-hidden bg-black"></div>
+    </div>
+    <p data-scan-hint class="text-center text-white/70 text-[13px] px-6 pb-8 pt-3">กำลังเปิดกล้อง…</p>`;
+  document.body.appendChild(wrap);
+  const hint = wrap.querySelector('[data-scan-hint]');
+  let scanner = null, done = false;
+  const close = async () => {
+    if(!scannerOpen) return;
+    scannerOpen = false;
+    try{ if(scanner && scanner.isScanning) await scanner.stop(); }catch(e){}
+    try{ if(scanner) scanner.clear(); }catch(e){}
+    wrap.remove();
+  };
+  wrap.querySelector('[data-scan-close]').addEventListener('click', close);
+
+  try{
+    await loadScanLib();
+    if(!scannerOpen) return;
+    const F = window.Html5QrcodeSupportedFormats;
+    scanner = new window.Html5Qrcode('scan-view', {
+      verbose: false,
+      formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    });
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 12, aspectRatio: 1.333333,
+        qrbox: (w, h) => ({ width: Math.max(120, Math.floor(w * 0.85)), height: Math.max(80, Math.floor(Math.min(w, h) * 0.4)) }) },
+      (text) => {
+        if(done) return;
+        done = true;
+        try{ navigator.vibrate && navigator.vibrate(80); }catch(e){}
+        close();
+        applyScan(targetSel, nextSel, text);
+      },
+      () => {}   // ยังอ่านไม่ได้ในเฟรมนี้ — ปล่อยผ่าน
+    );
+    if(hint) hint.textContent = 'ส่องบาร์โค้ดให้อยู่ในกรอบ · ถือให้นิ่ง ห่างประมาณ 10–20 ซม.';
+  }catch(e){
+    await close();
+    const m = String((e && e.message) || e || '');
+    showToast(/Permission|NotAllowed|denied/i.test(m)
+      ? 'ไม่ได้รับอนุญาตให้ใช้กล้อง — เปิดสิทธิ์กล้องให้เบราว์เซอร์แล้วลองใหม่'
+      : 'เปิดกล้องไม่ได้: ' + m, 'danger');
+  }
+}
+
+// ใส่เลขที่สแกนได้ลงช่อง แล้วให้ช่องทำงานเหมือนพิมพ์เอง (ดึงชื่อสินค้า / ค้นหา) · ไปช่องถัดไป (Qty) ให้
+function applyScan(targetSel, nextSel, text){
+  const code = String(text || '').replace(/\s+/g, '');
+  const el = document.querySelector(targetSel);
+  if(!el){ showToast('สแกนได้ ' + code + ' แต่หาช่องไม่เจอ', 'warn'); return; }
+  el.value = code;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  showToast('สแกนได้ ' + code, 'ok');
+  const nx = nextSel ? document.querySelector(nextSel) : null;
+  if(nx){ try{ nx.focus(); }catch(e){} }
+}
+
+/* ============================= APP ACCESS GATE ============================= */
+function renderAppGate(){
+  return `
+  <div class="min-h-screen flex items-center justify-center px-4">
+    <div class="max-w-sm w-full text-center">
+      <div class="w-14 h-14 rounded-2xl bg-[#F5A623] flex items-center justify-center mx-auto mb-4">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M3 7L12 3L21 7V17L12 21L3 17V7Z" stroke="#1C2536" stroke-width="2" stroke-linejoin="round"/><path d="M3 7L12 11L21 7" stroke="#1C2536" stroke-width="2" stroke-linejoin="round"/><path d="M12 11V21" stroke="#1C2536" stroke-width="2"/></svg>
+      </div>
+      <h1 class="text-lg font-bold tracking-tight mb-1">${escapeHtml(STORE_NAME)}</h1>
+      <p class="text-[13px] text-[#5C6B84] mb-5">กรอกรหัสผ่านเพื่อเข้าใช้งาน</p>
+      <input id="app-passcode" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="รหัสผ่าน"
+        class="w-full border border-[#E3E6EC] rounded-xl px-4 py-3 text-base text-center bg-white shadow-sm mb-3">
+      <button id="btn-app-unlock" class="btn-primary w-full rounded-xl py-3 text-sm font-semibold">เข้าใช้งาน</button>
+    </div>
+  </div>`;
+}
+
+async function unlockApp(){
+  const code = document.getElementById('app-passcode').value;
+  if(!code.trim()){ showToast('กรุณากรอกรหัสผ่าน', 'warn'); return; }
+  const btn = document.getElementById('btn-app-unlock');
+  if(btn) btn.disabled = true;
+  try{
+    const res = await gsRun('loginWithPasscode', code);
+    if(res && res.token){
+      lsSet(APP_TOKEN_KEY, res.token);
+      STATE.appUnlocked = true;
+      STATE.isAdmin = res.role === 'admin';
+      STATE.isGuest = res.role === 'guest';
+      STATE.tab = 'add';
+      showToast(STATE.isAdmin ? 'เข้าสู่ระบบ (ผู้ดูแล)' : 'เข้าสู่ระบบแล้ว', 'ok');
+      init();
+    }else{
+      showToast('รหัสผ่านไม่ถูกต้อง', 'danger');
+    }
+  }catch(err){
+    showToast('ตรวจสอบรหัสผ่านไม่สำเร็จ: ' + (err.message||err), 'danger');
+  }
+  if(btn && document.body.contains(btn)) btn.disabled = false;
+}
+
+/* ============================= INIT ============================= */
+async function init(){
+  render();
+  // โชว์ตารางจากในเครื่องทันที (ถ้ามี) ระหว่างรอ server เช็คว่ามีอะไรเปลี่ยน
+  try{
+    const cached = await idbGet(TABLE_CACHE_KEY);
+    if(cached && cached.low && cached.high && !STATE.loaded){
+      STATE.low = expandTable(cached.low); STATE.high = expandTable(cached.high);
+      STATE.loaded = true; render();
+    }
+  }catch(e){}
+  try{
+    await loadInitial(false);
+    seedItemCache();
+  }catch(err){
+    showToast('โหลดข้อมูลไม่สำเร็จ: ' + (err.message||err), 'danger');
+  }
+  STATE.loaded = true;
+  render();
+}
+
+/* ============================= LAYOUT ============================= */
+function render(){
+  const app = document.getElementById('app');
+  if(STATE.appUnlocked && !canUseTab(STATE.tab)) STATE.tab = 'add';   // พนักงานเข้าเมนูผู้ดูแลไม่ได้
+  if(!STATE.appUnlocked){
+    app.innerHTML = renderAppGate();
+    document.getElementById('btn-app-unlock')?.addEventListener('click', unlockApp);
+    document.getElementById('app-passcode')?.addEventListener('keydown', (e) => { if(e.key === 'Enter') unlockApp(); });
+    return;
+  }
+  app.innerHTML = `
+    ${renderHeader()}
+    ${renderLockBanner()}
+    ${renderGuestBanner()}
+    <main class="max-w-5xl mx-auto px-4 md:px-6 pt-5 fade-in" id="main-content">
+      ${STATE.loaded && isAdminTab() ? renderAdminSwitch() : ''}
+      ${STATE.loaded ? (STATE.tab==='add' ? renderAddPage() : STATE.tab==='search' ? renderSearchPage() : STATE.tab==='expiry' ? renderExpiryPage() : STATE.tab==='log' ? renderLogPage() : STATE.tab==='dashboard' ? renderDashboardPage() : renderManagePage()) : renderSkeleton()}
+    </main>
+    ${renderBottomNav()}
+  `;
+  bindEvents();
+}
+
+function renderHeader(){
+  return `
+  <header class="sticky top-0 z-40 bg-[#1C2536] text-white">
+    <div class="max-w-5xl mx-auto px-4 md:px-6 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-md bg-[#F5A623] flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 7L12 3L21 7V17L12 21L3 17V7Z" stroke="#1C2536" stroke-width="2" stroke-linejoin="round"/><path d="M3 7L12 11L21 7" stroke="#1C2536" stroke-width="2" stroke-linejoin="round"/><path d="M12 11V21" stroke="#1C2536" stroke-width="2"/></svg>
+        </div>
+        <div>
+          <div class="font-bold text-[15px] leading-none tracking-tight">${escapeHtml(STORE_NAME)}</div>
+          <div class="text-[11px] text-white/50 mt-0.5">Low Rack · High Rack Location System</div>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-1 text-[13px]">
+        ${navTab('add','เพิ่มสินค้า')}
+        ${navTab('search','ค้นหา')}
+        ${navTab('expiry','ใกล้หมดอายุ')}
+        ${STATE.isAdmin ? navTab('log','Log') + navTab('dashboard','Dashboard') + navTab('manage','จัดการข้อมูล') : ''}
+        <span class="w-px h-5 bg-white/15 mx-1.5"></span>
+        <button id="btn-logout" title="ออกจากระบบ" class="px-3 py-1.5 rounded-full font-medium text-white/60 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5">
+          ${LOGOUT_ICON}ออกจากระบบ
+        </button>
+      </div>
+      <button id="btn-logout-m" title="ออกจากระบบ" class="md:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-medium text-white/70 bg-white/10 active:bg-white/20">
+        ${LOGOUT_ICON}ออก
+      </button>
+    </div>
+  </header>`;
+}
+
+function navTab(key, label){
+  const active = STATE.tab === key;
+  return `<button data-tab="${key}" class="navbtn ${active?'active bg-white/10':''} px-3.5 py-1.5 rounded-full font-medium text-white/70 hover:text-white transition">${label}</button>`;
+}
+
+function renderBottomNav(){
+  // ป้ายบนมือถือสั้นกว่าบนจอใหญ่ เพราะมี 5 ปุ่มเรียงกัน
+  const expiring = countExpiring(30);
+  const items = [
+    {k:'add', label:'เพิ่ม', icon:'M12 5v14M5 12h14'},
+    {k:'search', label:'ค้นหา', icon:'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35'},
+    {k:'expiry', label:'หมดอายุ', icon:'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z', badge: expiring},
+    {k:'log', label:'Log', icon:'M12 8v4l3 3M12 21a9 9 0 100-18 9 9 0 000 18z', admin:true},
+    {k:'admin', label:'Admin', icon:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z', admin:true}   // มือถือ: สรุป + จัดการข้อมูล รวมเป็นเมนูเดียว
+  ].filter(it => !it.admin || STATE.isAdmin);   // พนักงาน: เหลือ 3 ปุ่ม (ปุ่มออกอยู่มุมขวาบน)
+  return `
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E3E6EC] flex">
+    ${items.map(it => `
+      <button data-tab="${it.k}" class="navbtn ${(STATE.tab===it.k || (it.k==='admin' && isAdminTab()))?'active':''} relative flex-1 flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[#8C97AC]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${it.icon}"/></svg>
+        ${it.label}
+        ${it.badge ? `<span class="absolute top-1.5 right-[22%] min-w-[16px] h-[16px] px-1 rounded-full bg-[#C4453A] text-white text-[9px] font-bold flex items-center justify-center">${it.badge > 99 ? '99+' : it.badge}</span>` : ''}
+        <span class="navdot w-1 h-1 rounded-full bg-[#F5A623]"></span>
+      </button>
+    `).join('')}
+  </nav>`;
+}
+
+// มือถือ: แถบสลับ สรุปการใช้งาน / จัดการข้อมูล ด้านบนหน้า Admin (จอใหญ่ใช้เมนูด้านบนตามเดิม)
+function renderAdminSwitch(){
+  const b = (k, label) => `<button data-tab="${k}" class="flex-1 rounded-lg py-2 text-xs font-semibold border transition ${STATE.tab===k?'bg-[#1C2536] text-white border-[#1C2536]':'bg-white text-[#5C6B84] border-[#E3E6EC]'}">${label}</button>`;
+  return `<div class="md:hidden flex gap-2 mb-4">${b('dashboard','สรุปการใช้งาน')}${b('manage','จัดการข้อมูล')}</div>`;
+}
+
+function renderSkeleton(){
+  return `<div class="py-20 text-center text-[#8C97AC] text-sm flex flex-col items-center gap-3"><div class="spinner"></div>กำลังโหลดข้อมูลจาก Google Sheets…</div>`;
+}
+
+/* ============================= PAGE 1: ADD ITEM (HIGH RACK) ============================= */
+let addRows = [ makeEmptyRow() ];
+function makeEmptyRow(){ return { location_id:'', loc_a:'', loc_b:'', item_no:'', item_desc:'', barcode:'', qty:'', facing:'', expiry:'' }; }
+
+function renderAddPage(){
+  return `
+  <section class="mb-4">
+    <div class="flex items-baseline justify-between mb-1">
+      <h1 class="text-xl font-bold tracking-tight">เพิ่มสินค้าใหม่</h1>
+      <span class="text-xs text-[#8C97AC] mono">${addRows.length}/10 แถว</span>
+    </div>
+    <p class="text-[13px] text-[#5C6B84]">กรอก Item No เพื่อดึงชื่อสินค้าและบาร์โค้ดอัตโนมัติ — เพิ่มได้พร้อมกันสูงสุด 10 รายการ</p>
+    <div class="flex items-center gap-2 mt-1">
+      ${!STATE.masterKnown
+        ? `<p class="text-[11px] text-[#8C97AC]">ฐานข้อมูล Item Master: กำลังตรวจสอบ…</p>`
+        : `<p class="text-[11px] ${STATE.masterCount===0?'text-[#C4453A] font-semibold':'text-[#8C97AC]'}">ฐานข้อมูล Item Master: ${STATE.masterCount.toLocaleString()} รายการ${STATE.masterCount===0?' — ยังไม่มีข้อมูล กรุณาวางข้อมูลที่แท็บ Master ใน Google Sheet':''}</p>`}
+      <button id="btn-refresh-data" title="รีเฟรชข้อมูลล่าสุด" class="text-[#8C97AC] hover:text-[#1C2536] transition shrink-0">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4 mb-4">
+    <label class="block text-[12px] font-semibold text-[#5C6B84] mb-1.5">ชื่อผู้บันทึก (Operator)</label>
+    <input id="operator-input" type="text" value="${escapeHtml(STATE.operator)}" placeholder="ชื่อ-นามสกุล หรือรหัสพนักงาน"
+      class="w-full border border-[#E3E6EC] rounded-xl px-3.5 py-2.5 text-sm bg-[#F9FAFB]">
+  </div>
+
+  <div class="space-y-3 mb-4">
+    ${addRows.map((row, i) => renderAddRow(row, i)).join('')}
+  </div>
+
+  <div class="flex items-center gap-2 mb-6">
+    <button id="btn-add-row" ${addRows.length>=10?'disabled':''} class="flex-1 min-w-0 border border-dashed border-[#C7CEDB] text-[#5C6B84] rounded-xl px-2 py-2.5 text-[13px] font-medium hover:border-[#F5A623] hover:text-[#C9820F] transition disabled:opacity-40 disabled:cursor-not-allowed">
+      + เพิ่มแถวใหม่
+    </button>
+    <button id="btn-add-same" ${addRows.length>=10?'disabled':''} title="เพิ่มแถวใหม่โดยใช้ Location เดียวกับแถวล่าสุด" class="flex-1 min-w-0 border border-dashed border-[#F5A623] text-[#C9820F] bg-[#FFFBF3] rounded-xl px-2 py-2.5 text-[13px] font-medium hover:bg-[#FBF0DC] transition disabled:opacity-40 disabled:cursor-not-allowed">
+      + เพิ่มใน Rack เดียวกัน
+    </button>
+    ${addRows.length>1 ? `<button id="btn-clear-rows" class="px-4 py-2.5 rounded-xl text-sm font-medium text-[#C4453A] hover:bg-[#FBE9E7] transition">ล้างทั้งหมด</button>` : ''}
+  </div>
+
+  <button id="btn-save-rows" ${STATE.busy?'disabled':''} class="btn-primary w-full rounded-xl py-3.5 text-sm font-semibold shadow-sm sticky bottom-20 md:bottom-4 flex items-center justify-center gap-2">
+    ${STATE.busy ? `<span class="spinner" style="border-color:rgba(255,255,255,.3); border-top-color:#fff; width:15px; height:15px;"></span> กำลังบันทึก…` : `บันทึก ${addRows.filter(r=>r.location_id && r.item_no && r.qty).length || ''} รายการลง High Rack`}
+  </button>
+  `;
+}
+
+// เลื่อนจอไปแถวที่เพิ่งเพิ่ม แล้ววางเคอร์เซอร์ไว้ที่ช่องที่ต้องกรอกต่อ
+function focusAddRowField(i, sel){
+  const el = document.querySelector(`[data-row="${i}"]${sel}`) || document.querySelector(`${sel}[data-row="${i}"]`);
+  if(!el) return;
+  try{ el.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){}
+  el.focus(); setCaretToEnd(el);
+}
+
+function renderAddRow(row, i){
+  // 3 สถานะ: ยังไม่รู้ (กำลังถาม server) · เจอ · ไม่มีในฐานข้อมูล
+  const looked = row.item_no ? masterLookup(row.item_no) : null;
+  const loading = !!row.item_no && looked === undefined;
+  const master = looked || null;
+  const found = !!master;
+  const notFound = !!row.item_no && looked === null;
+  const expDigits = String(row.expiry || '').replace(/[^0-9]/g,'');
+  const expIso = expiryDigitsToIso(expDigits);
+  const expInfo = expiryInfo(expIso);
+  const expParsed = expiryParse(expDigits);
+  const expBad = expParsed.reason === 'short' ? 'border-[#C9820F]' :
+                 (expParsed.reason === 'badday' || expParsed.reason === 'badyear') ? 'border-[#C4453A]' : 'border-[#E3E6EC]';
+  const expHint = expiryHintText(expParsed);
+  const expHintColor = expParsed.reason === 'empty' ? 'text-[#8C97AC]' :
+                       expParsed.reason === 'short' ? 'text-[#C9820F]' :
+                       expParsed.reason !== 'ok' ? 'text-[#C4453A]' :
+                       (expInfo.tone === 'expired') ? 'text-[#C4453A]' :
+                       (expInfo.tone === 'soon') ? 'text-[#C9820F]' : 'text-[#1F8B5B]';
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] overflow-hidden fade-in" data-row="${i}">
+    <div class="flex items-center justify-between px-4 pt-3 pb-1">
+      <span class="text-[11px] font-bold text-[#8C97AC] mono">แถว ${String(i+1).padStart(2,'0')}</span>
+      ${addRows.length>1 ? `<button data-remove-row="${i}" class="text-[#8C97AC] hover:text-[#C4453A] text-xs font-medium">ลบ</button>` : ''}
+    </div>
+    <div class="p-4 pt-2 grid grid-cols-2 gap-3">
+      <div class="col-span-1">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">Location ID</label>
+        <input data-loc-id data-row="${i}" value="${escapeHtml(row.location_id)}" placeholder="022022" inputmode="numeric" maxlength="7"
+          class="mono w-full border ${row.location_id && row.location_id.replace(/[^0-9]/g,'').length < 6 ? 'border-[#C9820F]' : 'border-[#E3E6EC]'} rounded-lg px-3 py-2 text-sm bg-[#F9FAFB] font-semibold tracking-wider">
+      </div>
+      <div class="col-span-1">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">Item No / Barcode</label>
+        <div class="relative">
+          <input data-field="item_no" data-row="${i}" value="${escapeHtml(row.item_no)}" placeholder="รหัสสินค้า หรือบาร์โค้ด" inputmode="numeric"
+            class="mono w-full border ${notFound?'border-[#C4453A]':'border-[#E3E6EC]'} rounded-lg pl-3 pr-10 md:pr-3 py-2 text-sm bg-[#F9FAFB]">
+          ${scanBtn(`[data-field="item_no"][data-row="${i}"]`, `[data-field="qty"][data-row="${i}"]`)}
+        </div>
+      </div>
+      <div class="col-span-1">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">Item Description</label>
+        <div data-preview-desc="${i}" class="rounded-lg px-3 py-2 text-sm truncate ${found?'bg-[#E7F5EE] text-[#1F8B5B] font-medium':'bg-[#F4F5F7] text-[#8C97AC]'}">${found ? escapeHtml(master.item_desc || '—') : (loading ? 'กำลังค้นหา…' : notFound ? 'ไม่พบรหัสนี้ในฐานข้อมูล Item Master' : 'รอกรอก Item No…')}</div>
+      </div>
+      <div class="col-span-1">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">Barcode</label>
+        <div data-preview-barcode="${i}" class="mono rounded-lg px-3 py-2 text-sm truncate ${found?'bg-[#E7F5EE] text-[#1F8B5B]':'bg-[#F4F5F7] text-[#8C97AC]'}">${found ? escapeHtml(master.barcode || '—') : '—'}</div>
+      </div>
+      <div class="col-span-1">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">Stock Qty</label>
+        <input data-field="qty" data-row="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${escapeHtml(row.qty)}" placeholder="0"
+          class="mono w-full border border-[#E3E6EC] rounded-lg px-3 py-2 text-sm bg-[#F9FAFB]">
+      </div>
+      <div class="col-span-1">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">Facing <span class="font-normal text-[#8C97AC]">(ถ้ามี)</span></label>
+        <input data-field="facing" data-row="${i}" value="${escapeHtml(row.facing)}" placeholder="1" inputmode="numeric"
+          class="mono w-full border border-[#E3E6EC] rounded-lg px-3 py-2 text-sm bg-[#F9FAFB]">
+      </div>
+      <div class="col-span-2">
+        <label class="block text-[11px] font-semibold text-[#5C6B84] mb-1">วันหมดอายุ <span class="font-normal text-[#8C97AC]">(ไม่บังคับ · พิมพ์ 6 หลัก วว/ดด/ปป)</span></label>
+        <input data-exp-row="${i}" value="${escapeHtml(expiryInputValue(expIso) || (expDigits.length>2 ? (expDigits.slice(0,2)+'/'+expDigits.slice(2,4)+(expDigits.length>4?'/'+expDigits.slice(4):'')) : expDigits))}" placeholder="311226 หรือ 311269" inputmode="numeric" maxlength="10"
+          class="mono w-full border ${expBad} rounded-lg px-3 py-2 text-sm bg-[#F9FAFB] tracking-wider">
+        <div data-exp-hint="${i}" class="text-[11px] mt-1 ${expHintColor}">${escapeHtml(expHint)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// state: 'idle' (ยังไม่พิมพ์) · 'loading' (รอ server) · 'found' · 'missing' · 'error'
+function updateAddRowPreview(i, itemInput, m, state){
+  const found = state === 'found' && !!m;
+  const descEl = document.querySelector(`[data-preview-desc="${i}"]`);
+  const bcEl   = document.querySelector(`[data-preview-barcode="${i}"]`);
+  const text = found ? (m.item_desc || '—')
+    : state === 'loading' ? 'กำลังค้นหา…'
+    : state === 'missing' ? 'ไม่พบรหัสนี้ในฐานข้อมูล Item Master'
+    : state === 'error'   ? 'เช็ครหัสไม่สำเร็จ — บันทึกได้ ระบบจะเติมชื่อให้เอง'
+    : 'รอกรอก Item No…';
+  if(descEl){
+    descEl.textContent = text;
+    descEl.style.backgroundColor = found ? '#E7F5EE' : '#F4F5F7';
+    descEl.style.color = found ? '#1F8B5B' : (state === 'error' ? '#C9820F' : '#8C97AC');
+  }
+  if(bcEl){
+    bcEl.textContent = found ? (m.barcode || '—') : '—';
+    bcEl.style.backgroundColor = found ? '#E7F5EE' : '#F4F5F7';
+    bcEl.style.color           = found ? '#1F8B5B' : '#8C97AC';
+  }
+  if(itemInput) itemInput.style.borderColor = (state === 'missing') ? '#C4453A' : '#E3E6EC';
+}
+
+/* ตัวกลางสำหรับช่อง Item No ทุกที่ในแอป (หน้าเพิ่มสินค้า + กล่องเพิ่มใน Location)
+   apply(m, state) ถูกเรียกทันทีด้วยสถานะปัจจุบัน แล้วเรียกซ้ำอีกครั้งเมื่อ server ตอบ
+   currentCodeFn() ใช้เช็คว่าพนักงานยังพิมพ์รหัสเดิมอยู่ไหม — ถ้าเปลี่ยนแล้วจะทิ้งคำตอบเก่า */
+function resolveItemCode(key, code, currentCodeFn, apply){
+  const q = String(code || '').trim();
+  if(!q){ apply(null, 'idle'); return; }
+  const cached = masterLookup(q);
+  if(cached){ apply(cached, 'found'); return; }
+  if(cached === null){ apply(null, 'missing'); return; }
+  apply(null, 'loading');
+  debouncedLookup(key, q, (res, asked) => {
+    if(String(currentCodeFn() || '').trim() !== asked) return;
+    if(res === 'error'){ apply(null, 'error'); return; }
+    apply(res || null, res ? 'found' : 'missing');
+  });
+}
+
+// อัพเดทข้อความใต้ช่องวันหมดอายุในที่ ไม่ต้อง render ทั้งหน้า (กันเคอร์เซอร์เด้ง)
+function updateExpiryHint(hintEl, inputEl, digits){
+  if(!hintEl) return;
+  const parsed = expiryParse(digits);
+  const text = expiryHintText(parsed);
+  let color, border;
+  if(parsed.reason === 'empty'){ color = '#8C97AC'; border = '#E3E6EC'; }
+  else if(parsed.reason === 'short'){ color = '#C9820F'; border = '#C9820F'; }
+  else if(parsed.reason !== 'ok'){ color = '#C4453A'; border = '#C4453A'; }
+  else {
+    const info = expiryInfo(parsed.iso);
+    color = info.tone === 'expired' ? '#C4453A' : info.tone === 'soon' ? '#C9820F' : '#1F8B5B';
+    border = info.tone === 'expired' ? '#C4453A' : '#E3E6EC';
+  }
+  hintEl.textContent = text;
+  hintEl.style.color = color;
+  if(inputEl) inputEl.style.borderColor = border;
+}
+
+/* ============================= PAGE 2: SEARCH ============================= */
+let searchMode = 'item';
+let searchQuery = '';
+let searchDebounceTimer = null;
+let locAddDrafts = {};
+// สถานะกล่องย้ายของแต่ละ Location: mode = 'all' (ย้ายทั้งหมด) | 'pick' (เลือกรายการ) · sel = id ที่ติ๊กไว้ · to = เลขใหม่ที่พิมพ์ค้างไว้
+let moveUi = {};
+function getMoveUi(loc){
+  if(!moveUi[loc]) moveUi[loc] = { mode:'all', sel:new Set(), to:'' };
+  return moveUi[loc];
+}
+
+function getLocAddDraft(loc){
+  if(!locAddDrafts[loc]) locAddDrafts[loc] = { item_no:'', item_desc:'', barcode:'', qty:'', facing:'', expiry:'' };
+  return locAddDrafts[loc];
+}
+
+function renderSearchPage(){
+  return `
+  <section class="mb-4">
+    <div class="flex items-center justify-between mb-1">
+      <h1 class="text-xl font-bold tracking-tight">ค้นหา Stock Location</h1>
+      <button id="btn-refresh-search" title="รีเฟรชข้อมูลล่าสุด" class="text-[#8C97AC] hover:text-[#1C2536] transition shrink-0 flex items-center gap-1 text-[11px]">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+        รีเฟรช
+      </button>
+    </div>
+    <p class="text-[13px] text-[#5C6B84] mb-3">ค้นด้วย Item No หรือ Location ID — แสดงเฉพาะ High Rack</p>
+    <div class="flex gap-2 mb-3">
+      <button data-search-mode="item" class="flex-1 rounded-lg py-2 text-xs font-semibold border transition ${searchMode==='item'?'bg-[#1C2536] text-white border-[#1C2536]':'bg-white text-[#5C6B84] border-[#E3E6EC]'}">ค้นหาด้วย Item No</button>
+      <button data-search-mode="location" class="flex-1 rounded-lg py-2 text-xs font-semibold border transition ${searchMode==='location'?'bg-[#1C2536] text-white border-[#1C2536]':'bg-white text-[#5C6B84] border-[#E3E6EC]'}">แก้ไขรายละเอียดใน Location</button>
+    </div>
+    <div class="relative mb-2">
+      <svg class="absolute left-3.5 top-1/2 -translate-y-1/2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C97AC" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input id="search-input" value="${escapeHtml(searchQuery)}" placeholder="${searchMode==='item'?'พิมพ์ Item No หรือ Barcode…':'พิมพ์ตัวเลข เช่น 023082'}" inputmode="numeric" maxlength="${searchMode==='item'?'30':'7'}"
+        class="mono w-full border border-[#E3E6EC] rounded-xl pl-10 ${searchMode==='item'?'pr-12 md:pr-4':'pr-4'} py-3 text-sm bg-white shadow-sm">
+      ${searchMode==='item' ? scanBtn('#search-input', '') : ''}
+    </div>
+    ${searchMode==='location' ? `
+    <div class="flex items-center gap-2">
+      <label class="text-[11px] text-[#8C97AC] shrink-0">ผู้ดำเนินการ:</label>
+      <input id="search-operator-input" type="text" inputmode="text" value="${escapeHtml(STATE.operator)}" placeholder="ชื่อผู้แก้ไข/ลบ/เพิ่มสินค้า"
+        class="flex-1 border border-[#E3E6EC] rounded-lg px-2.5 py-1.5 text-[12px] bg-[#F9FAFB]">
+    </div>` : ''}
+  </section>
+
+  ${searchMode==='item' ? renderItemSearchResults(searchQuery.trim()) : renderLocationSearchResults(searchQuery.trim())}
+  `;
+}
+
+function emptyState(msg){
+  return `
+  <div class="text-center py-16 text-[#8C97AC]">
+    <svg class="mx-auto mb-3 opacity-40" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+    <p class="text-sm">${msg}</p>
+  </div>`;
+}
+
+const MAX_SEARCH_RESULTS = 150;
+
+function renderItemSearchResults(q){
+  if(!q) return emptyState('พิมพ์รหัสสินค้าเพื่อค้นหาตำแหน่งจัดเก็บ');
+  if(q.length < 2) return emptyState('พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อค้นหา');
+  let results = [];
+  // หน้าค้นหาแสดงเฉพาะ High Rack (Low Rack ยังโหลดไว้ใช้เติมชื่อสินค้าอัตโนมัติเหมือนเดิม)
+  STATE.high.filter(r => String(r.item_no).includes(q) || String(r.barcode || '').includes(q)).forEach(r => {   // ค้นได้ทั้ง Item No และ Barcode
+    const t = lastTouch(r);
+    results.push({
+      source:'high', location: r.location_id, item_no: r.item_no, item_desc: r.item_desc, barcode: r.barcode,
+      facing: r.facing, qty: r.qty, updated: t.when, expiry: r.expiry || '', by: t.who, at: t.when
+    });
+  });
+  if(results.length === 0) return emptyState(`ไม่พบ Item No "${escapeHtml(q)}" ใน High Rack`);
+  // เรียงตามเลข Location เพื่อให้ Low Rack กับ High Rack อยู่สลับกันตามตำแหน่งจริง
+  // (ของเดิมไล่ Low Rack ให้หมดก่อนแล้วค่อยต่อ High Rack — ถ้าผลลัพธ์ถูกตัด High Rack จะหายไปทั้งหมด)
+  results.sort((a, b) => String(a.location||'').localeCompare(String(b.location||''), 'en', {numeric:true}));
+  const shown = results.slice(0, MAX_SEARCH_RESULTS);
+  return `
+    <div class="flex items-center gap-3 mb-3 text-[11px] font-semibold text-[#8C97AC]">
+      <span>พบ ${results.length} ตำแหน่ง</span>
+    </div>
+    <div class="space-y-3">${shown.map(renderResultCard).join('')}</div>
+    ${results.length > MAX_SEARCH_RESULTS ? `<p class="text-center text-[11px] text-[#C9820F] mt-3">แสดง ${MAX_SEARCH_RESULTS} จาก ${results.length} รายการ — พิมพ์รหัสให้เฉพาะเจาะจงมากขึ้นเพื่อแคบผลลัพธ์</p>` : ''}
+  `;
+}
+
+function renderResultCard(r){
+  const isHigh = r.source === 'high';
+  const exp = expiryInfo(r.expiry);
+  const note = expiryNote(exp);
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4 fade-in">
+    <div class="flex items-start justify-between gap-3 mb-3">
+      <span class="tag-loc text-lg px-4 py-2 leading-none">${escapeHtml(r.location || '—')}</span>
+      <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full ${isHigh?'bg-[#FBF0DC] text-[#C9820F]':'bg-[#EEF0F4] text-[#5C6B84]'}">${isHigh?'High Rack':'Low Rack'}</span>
+    </div>
+    <div class="text-sm font-semibold text-[#1C2536] mb-0.5">${escapeHtml(r.item_desc || '(ไม่มีชื่อสินค้าในฐานข้อมูล)')}</div>
+    <div class="mono text-[12px] text-[#8C97AC] mb-3">Item ${escapeHtml(r.item_no)} · ${escapeHtml(r.barcode || '-')}</div>
+    <div class="grid grid-cols-3 gap-2 text-center">
+      <div class="bg-[#F9FAFB] rounded-lg py-2">
+        <div class="text-[10px] text-[#8C97AC] mb-0.5">Facing</div>
+        <div class="text-sm font-bold mono">${escapeHtml(r.facing || '-')}</div>
+      </div>
+      <div class="bg-[#F9FAFB] rounded-lg py-2">
+        <div class="text-[10px] text-[#8C97AC] mb-0.5">Qty</div>
+        <div class="text-sm font-bold mono">${escapeHtml(String(r.qty ?? '-'))}</div>
+      </div>
+      <div class="bg-[#F9FAFB] rounded-lg py-2 ${expiryClass(exp.tone)}">
+        <div class="text-[10px] ${exp.tone==='none'?'text-[#8C97AC]':'opacity-70'} mb-0.5">วันหมดอายุ</div>
+        <div class="text-sm font-bold mono">${escapeHtml(isHigh ? exp.text : '-')}</div>
+        ${isHigh && note ? `<div class="text-[10px] font-semibold">${escapeHtml(note)}</div>` : ''}
+      </div>
+    </div>
+    <div class="mt-3 pt-2.5 border-t border-[#F0F1F4] text-[11px] text-[#8C97AC] flex items-center gap-1.5 flex-wrap">
+      ${isHigh ? `
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+        แก้ไขล่าสุดโดย <span class="font-semibold text-[#5C6B84]">${escapeHtml(r.by || '-')}</span>
+        <span class="mono">· ${escapeHtml(fmtDateTime(r.at))}</span>
+      ` : `ข้อมูล Low Rack ณ <span class="mono">${escapeHtml(fmtDateTime(r.updated))}</span>`}
+    </div>
+  </div>`;
+}
+
+/* ============================= LOCATION SEARCH — VIEW + INLINE CRUD ============================= */
+const MAX_LOCATION_GROUPS = 30;
+
+function renderLocationSearchResults(q){
+  if(!q) return emptyState('พิมพ์ตัวเลข Location ID เพื่อดูสินค้า High Rack ในตำแหน่งนั้น (ขีดกลางระบบใส่ให้เอง) — แก้ไข/ลบ/เพิ่มได้ในหน้านี้');
+  if(q.length < 2) return emptyState('พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อค้นหา');
+  const qKey = q.toUpperCase();
+  const groups = new Map();
+  // หน้าค้นหาแสดงเฉพาะ High Rack
+  STATE.high.forEach(r => {
+    const loc = String(r.location_id||'').trim();
+    if(loc && loc.toUpperCase().includes(qKey)){
+      if(!groups.has(loc)) groups.set(loc, []);
+      const t = lastTouch(r);
+      groups.get(loc).push({ source:'high', location:loc, item_no:r.item_no, item_desc:r.item_desc, barcode:r.barcode, facing:r.facing, qty:r.qty, updated:t.when, id:r.id, expiry:r.expiry||'', by:t.who, at:t.when });
+    }
+  });
+  if(groups.size === 0) return emptyState(`ไม่พบ Location "${escapeHtml(q)}" ใน High Rack`);
+
+  /* จัดลำดับผลลัพธ์ก่อนตัดเหลือ 30 ตำแหน่ง
+     ของเดิมใส่ Low Rack เข้าลิสต์ให้หมดก่อน (4,000 กว่าตำแหน่ง) แล้วค่อยต่อ High Rack
+     พอตัดที่ 30 ตำแหน่งแรก จึงกลายเป็น Low Rack ล้วน — High Rack ไม่มีโอกาสโผล่เลย
+     เวลาพิมพ์ Location ไม่ครบ 6 หลัก เช่น "022"
+     ตอนนี้: เรียงตรงตัวที่สุดก่อน (ตรงเป๊ะ → ขึ้นต้นตรง → มีอยู่ข้างใน) แล้วเรียงตามเลขตำแหน่ง
+     และแบ่งโควต้าให้กลุ่มที่มี High Rack ครึ่งหนึ่งเสมอ ถ้าผลลัพธ์ล้น */
+  const hasHigh = items => items.some(x => x.source === 'high');
+  const rank = loc => (loc === q ? 0 : loc.toUpperCase().indexOf(qKey) === 0 ? 1 : 2);
+  const byRelevance = (a, b) => {
+    const ra = rank(a[0]), rb = rank(b[0]);
+    if(ra !== rb) return ra - rb;
+    return a[0].localeCompare(b[0], 'en', {numeric:true});
+  };
+
+  const groupEntries = Array.from(groups.entries()).sort(byRelevance);
+  const highGroups = groupEntries.filter(e => hasHigh(e[1]));
+  const lowGroups  = groupEntries.filter(e => !hasHigh(e[1]));
+
+  let shown;
+  if(groupEntries.length <= MAX_LOCATION_GROUPS){
+    shown = groupEntries;
+  }else if(highGroups.length && lowGroups.length){
+    const hQuota = Math.min(highGroups.length, Math.ceil(MAX_LOCATION_GROUPS / 2));
+    shown = highGroups.slice(0, hQuota)
+      .concat(lowGroups.slice(0, MAX_LOCATION_GROUPS - hQuota))
+      .sort(byRelevance);
+  }else{
+    shown = groupEntries.slice(0, MAX_LOCATION_GROUPS);
+  }
+
+  const summary = `พบ ${groupEntries.length} ตำแหน่ง`;
+
+  return `
+    <p class="text-[11px] ${groupEntries.length > MAX_LOCATION_GROUPS ? 'text-[#C9820F]' : 'text-[#8C97AC]'} mb-3">
+      ${summary}${groupEntries.length > MAX_LOCATION_GROUPS ? ` — แสดง ${shown.length} ตำแหน่ง พิมพ์ Location ให้ครบ 6 หลักเพื่อเจาะจง` : ''}
+    </p>
+    <div class="space-y-4">${shown.map(([loc, items]) => renderLocationGroup(loc, items)).join('')}</div>
+  `;
+}
+
+function renderLocationGroup(loc, items){
+  const draft = getLocAddDraft(loc);
+  const draftMaster = draft.item_no ? masterLookup(draft.item_no) : null;
+  const lowItems  = items.filter(it => it.source !== 'high');
+  const highItems = items.filter(it => it.source === 'high');
+
+  const sectionHead = (label, note, tone) => `
+    <div class="flex items-center justify-between px-4 py-2 bg-[#F4F5F7] border-y border-[#E8EAEF]">
+      <span class="text-[10px] font-bold uppercase tracking-wide ${tone}">${label}</span>
+      <span class="text-[10px] text-[#8C97AC]">${note}</span>
+    </div>`;
+
+  const lowSection = lowItems.length ? `
+    ${sectionHead('Low Rack', 'ค่าตายตัว · แก้ที่ Google Sheet เท่านั้น', 'text-[#5C6B84]')}
+    <div class="divide-y divide-[#F0F1F4]">${lowItems.map(it => renderLocationItemRow(loc, it)).join('')}</div>` : '';
+
+  const draftDigits = String(draft.expiry || '').replace(/[^0-9]/g,'');
+  const draftIso = expiryDigitsToIso(draftDigits);
+
+  const highSection = !highItems.length ? '' : `
+    ${sectionHead('High Rack', 'แก้ไข / ลบ / เพิ่มได้', 'text-[#C9820F]')}
+    <div class="divide-y divide-[#F0F1F4]">${highItems.map(it => renderLocationItemRow(loc, it)).join('')}</div>
+    <div class="p-4 bg-[#F9FAFB] border-t border-[#E3E6EC]">
+      <div class="text-[11px] font-semibold text-[#5C6B84] mb-2">+ เพิ่มสินค้าเข้า Location นี้ (บันทึกเป็น High Rack)</div>
+      <div class="grid grid-cols-3 gap-2 mb-2">
+        <div class="relative col-span-2">
+          <input data-loc-draft-loc="${escapeHtml(loc)}" data-draft-field="item_no" value="${escapeHtml(draft.item_no)}" placeholder="Item No / Barcode" inputmode="numeric"
+            class="mono w-full border border-[#E3E6EC] rounded-lg pl-2.5 pr-10 md:pr-2.5 py-2 text-xs bg-white">
+          ${scanBtn(`[data-draft-field="item_no"][data-loc-draft-loc="${CSS.escape(loc)}"]`, `[data-draft-field="qty"][data-loc-draft-loc="${CSS.escape(loc)}"]`)}
+        </div>
+        <input data-loc-draft-loc="${escapeHtml(loc)}" data-draft-field="qty" type="text" inputmode="numeric" pattern="[0-9]*" value="${escapeHtml(draft.qty)}" placeholder="Qty"
+          class="mono col-span-1 border border-[#E3E6EC] rounded-lg px-2.5 py-2 text-xs bg-white">
+        <input data-loc-draft-loc="${escapeHtml(loc)}" data-draft-field="expiry" value="${escapeHtml(expiryInputValue(draftIso) || draftDigits)}" placeholder="หมดอายุ 311226" inputmode="numeric" maxlength="10"
+          class="mono col-span-2 border ${draftDigits && !draftIso ? 'border-[#C9820F]' : 'border-[#E3E6EC]'} rounded-lg px-2.5 py-2 text-xs bg-white">
+        <input data-loc-draft-loc="${escapeHtml(loc)}" data-draft-field="facing" value="${escapeHtml(draft.facing)}" placeholder="Facing" inputmode="numeric"
+          class="mono col-span-1 border border-[#E3E6EC] rounded-lg px-2.5 py-2 text-xs bg-white">
+      </div>
+      <div data-loc-draft-preview="${escapeHtml(loc)}" class="text-[11px] mb-2 ${draftMaster?'text-[#1F8B5B]':'text-[#8C97AC]'}">${!draft.item_no ? '' : (draftMaster ? escapeHtml(draftMaster.item_desc || '—') + ' · ' + escapeHtml(draftMaster.barcode || '—') : (draftMaster === null ? 'ไม่พบรหัสนี้ใน Item Master' : 'กำลังค้นหา…'))}</div>
+      <button data-loc-add-submit="${escapeHtml(loc)}" class="w-full btn-primary rounded-lg py-2 text-xs font-semibold">เพิ่มเข้า Location นี้</button>
+    </div>
+    ${renderMoveBox(loc, highItems)}`;
+
+  const lowOnlyNote = highItems.length ? '' : `
+    <div class="px-4 py-3 bg-[#F9FAFB] border-t border-[#E3E6EC] text-[11px] text-[#8C97AC]">
+      ตำแหน่งนี้เป็น Low Rack ล้วน — ดูอย่างเดียว ถ้าต้องการเพิ่มสินค้าขึ้น High Rack ให้ใช้หน้า "เพิ่มสินค้า"
+    </div>`;
+
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] overflow-hidden fade-in">
+    <div class="flex items-center justify-between px-4 pt-4 pb-3">
+      <span class="tag-loc text-lg px-4 py-2 leading-none">${escapeHtml(loc)}</span>
+      <span class="text-[11px] text-[#8C97AC]">${items.length} รายการ</span>
+    </div>
+    ${lowSection}
+    ${highSection}
+    ${lowOnlyNote}
+  </div>`;
+}
+
+// กล่อง "ย้ายไป Location ใหม่" — 2 ทางเลือก: ย้ายทั้งหมด / เลือกรายการย้าย
+function renderMoveBox(loc, highItems){
+  const mv = getMoveUi(loc);
+  const L = escapeHtml(loc);
+  const ids = highItems.map(it => it.id);
+  mv.sel.forEach(id => { if(ids.indexOf(id) < 0) mv.sel.delete(id); });   // ตัดรายการที่ไม่อยู่ตำแหน่งนี้แล้ว
+  const selCount = mv.sel.size;
+  const allPicked = selCount === highItems.length;
+  const seg = (mode, label) => `<button data-move-mode="${mode}" data-move-loc="${L}" class="flex-1 rounded-lg py-2 text-xs font-semibold border transition ${mv.mode===mode?'bg-[#1C2536] text-white border-[#1C2536]':'bg-white text-[#5C6B84] border-[#E3E6EC]'}">${label}</button>`;
+
+  const pickList = mv.mode !== 'pick' ? '' : `
+    <div class="rounded-lg border border-[#E3E6EC] bg-white divide-y divide-[#F0F1F4] mb-2">
+      ${highItems.map(it => {
+        const exp = expiryInfo(it.expiry);
+        return `
+        <label class="flex items-center gap-2.5 px-3 py-2 cursor-pointer">
+          <input type="checkbox" data-move-pick="${escapeHtml(it.id)}" data-move-loc="${L}" ${mv.sel.has(it.id)?'checked':''} class="w-4 h-4 shrink-0" style="accent-color:#1C2536">
+          <span class="min-w-0 flex-1">
+            <span class="block text-xs font-semibold truncate">${escapeHtml(it.item_desc || '(ไม่มีชื่อสินค้าในฐานข้อมูล)')}</span>
+            <span class="block mono text-[10px] text-[#8C97AC]">Item ${escapeHtml(it.item_no)} · Qty ${escapeHtml(String(it.qty ?? 0))}${exp.tone !== 'none' ? ' · หมดอายุ ' + escapeHtml(exp.text) : ''}</span>
+          </span>
+        </label>`;
+      }).join('')}
+    </div>
+    <div class="flex items-center justify-between text-[11px] mb-2">
+      <span data-move-count="${L}" class="${selCount ? 'text-[#1C2536] font-semibold' : 'text-[#8C97AC]'}">เลือกแล้ว ${selCount}/${highItems.length} รายการ</span>
+      <button data-move-all="${L}" class="font-semibold text-[#C9820F]">${allPicked ? 'ไม่เลือกเลย' : 'เลือกทั้งหมด'}</button>
+    </div>`;
+
+  return `
+    <div class="p-4 bg-[#F9FAFB] border-t border-[#E3E6EC]">
+      <div class="text-[11px] font-semibold text-[#5C6B84] mb-2">⇄ ย้ายไป Location ใหม่</div>
+      <div class="flex gap-2 mb-2">
+        ${seg('all', 'ย้ายทั้งหมด (' + highItems.length + ')')}
+        ${seg('pick', 'เลือกรายการย้าย')}
+      </div>
+      ${pickList}
+      <div class="flex gap-2">
+        <input data-move-to="${L}" value="${escapeHtml(mv.to)}" placeholder="Location ใหม่ เช่น 023100" inputmode="numeric" maxlength="7"
+          class="mono flex-1 min-w-0 border border-[#E3E6EC] rounded-lg px-2.5 py-2 text-xs bg-white tracking-wider">
+        <button data-move-submit="${L}" class="shrink-0 px-4 rounded-lg text-xs font-semibold border border-[#1C2536] text-[#1C2536] bg-white">${mv.mode === 'pick' ? 'ย้ายที่เลือก' : 'ย้ายทั้งหมด'}</button>
+      </div>
+    </div>`;
+}
+
+function renderLocationItemRow(loc, it){
+  const isHigh = it.source === 'high';
+  const rowKey = isHigh ? it.id : (loc + '||' + it.item_no);
+  const exp = expiryInfo(it.expiry);
+  const note = expiryNote(exp);
+
+  const controls = isHigh ? `
+      <div class="w-[68px] shrink-0">
+        <label class="block text-[10px] text-[#8C97AC] mb-0.5">Qty</label>
+        <input data-qty-edit="${escapeHtml(rowKey)}" type="text" inputmode="numeric" pattern="[0-9]*" value="${escapeHtml(String(it.qty ?? 0))}" class="mono w-full border border-[#E3E6EC] rounded-lg px-2 py-1.5 text-sm bg-[#F9FAFB]">
+      </div>
+      <div class="flex-1 min-w-0">
+        <label class="block text-[10px] text-[#8C97AC] mb-0.5">วันหมดอายุ</label>
+        <input data-exp-edit="${escapeHtml(rowKey)}" value="${escapeHtml(expiryInputValue(it.expiry))}" placeholder="311226" inputmode="numeric" maxlength="10"
+          class="mono w-full border ${exp.tone==='expired'?'border-[#C4453A]':'border-[#E3E6EC]'} rounded-lg px-2 py-1.5 text-sm bg-[#F9FAFB]">
+      </div>
+      <button data-save-qty="${escapeHtml(rowKey)}" data-qty-source="${escapeHtml(it.source)}" data-qty-loc="${escapeHtml(loc)}" data-qty-item="${escapeHtml(it.item_no)}" data-qty-id="${escapeHtml(it.id||'')}"
+        class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1C2536] text-white">บันทึก</button>
+      <button data-delete-item="${escapeHtml(rowKey)}" data-qty-source="${escapeHtml(it.source)}" data-qty-loc="${escapeHtml(loc)}" data-qty-item="${escapeHtml(it.item_no)}" data-qty-id="${escapeHtml(it.id||'')}"
+        class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#C4453A] hover:bg-[#FBE9E7]">ลบ</button>` : `
+      <div class="flex-1">
+        <label class="block text-[10px] text-[#8C97AC] mb-0.5">Qty</label>
+        <div class="mono text-sm font-semibold pt-1.5">${escapeHtml(String(it.qty ?? 0))}</div>
+      </div>
+      <div class="text-center px-1 shrink-0">
+        <label class="block text-[10px] text-[#8C97AC] mb-0.5">Facing</label>
+        <div class="mono text-sm font-semibold pt-1.5">${escapeHtml(it.facing || '-')}</div>
+      </div>
+      <span class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#8C97AC] bg-[#F4F5F7]">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        อ่านอย่างเดียว
+      </span>`;
+
+  const footer = isHigh ? `
+    <div class="mt-2 text-[10px] text-[#8C97AC] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span>Facing ${escapeHtml(it.facing || '-')}</span>
+      ${note ? `<span class="font-semibold ${exp.tone==='expired'?'text-[#C4453A]':'text-[#C9820F]'}">${escapeHtml(note)}</span>` : ''}
+      <span>แก้ไขล่าสุด: <span class="font-semibold text-[#5C6B84]">${escapeHtml(it.by || '-')}</span> <span class="mono">${escapeHtml(fmtDateTime(it.at))}</span></span>
+    </div>` : `
+    <div class="mt-2 text-[10px] text-[#8C97AC]">ข้อมูล ณ <span class="mono">${escapeHtml(fmtDateTime(it.updated))}</span></div>`;
+
+  return `
+  <div class="p-4${isHigh ? '' : ' bg-[#FBFBFC]'}">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="min-w-0">
+        <div class="text-sm font-semibold truncate">${escapeHtml(it.item_desc || '(ไม่มีชื่อสินค้าในฐานข้อมูล)')}</div>
+        <div class="mono text-[11px] text-[#8C97AC]">Item ${escapeHtml(it.item_no)} · ${escapeHtml(it.barcode||'-')}</div>
+      </div>
+    </div>
+    <div class="flex items-end gap-2">${controls}</div>
+    ${footer}
+  </div>`;
+}
+
+/* ============================= PAGE 3: ใกล้หมดอายุ =============================
+   ใช้ข้อมูล High Rack ที่โหลดมาอยู่แล้ว ไม่ต้องดึงอะไรเพิ่มจาก server */
+let expiryFilter = 30;   // 7 | 30 | 60 วัน · 0 = เฉพาะที่หมดอายุแล้ว · -1 = ทั้งหมด
+
+function expiringRows(){
+  const out = [];
+  for(let i = 0; i < STATE.high.length; i++){
+    const r = STATE.high[i];
+    const info = expiryInfo(r.expiry);
+    if(info.tone === 'none') continue;   // ยังไม่ได้กรอกวันหมดอายุ
+    out.push({ r: r, info: info });
+  }
+  out.sort((a, b) => a.info.days - b.info.days);
+  return out;
+}
+
+function countExpiring(days){
+  let n = 0;
+  for(let i = 0; i < STATE.high.length; i++){
+    const info = expiryInfo(STATE.high[i].expiry);
+    if(info.tone !== 'none' && info.days <= days) n++;
+  }
+  return n;
+}
+
+function renderExpiryPage(){
+  const all = expiringRows();
+  const noExpiry = STATE.high.length - all.length;
+  const expired = all.filter(x => x.info.days < 0).length;
+  const d7  = all.filter(x => x.info.days >= 0 && x.info.days <= 7).length;
+  const d30 = all.filter(x => x.info.days >= 0 && x.info.days <= 30).length;
+  const d60 = all.filter(x => x.info.days >= 0 && x.info.days <= 60).length;
+
+  const shown = all.filter(x =>
+    expiryFilter === -1 ? true :
+    expiryFilter === 0  ? x.info.days < 0 :
+    x.info.days <= expiryFilter);
+
+  const chip = (val, label, count, tone) => `
+    <button data-exp-filter="${val}" class="px-3 py-2 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${expiryFilter===val
+      ? 'bg-[#1C2536] text-white border-[#1C2536]'
+      : 'bg-white border-[#E3E6EC] ' + tone}">${label} <span class="mono">${count}</span></button>`;
+
+  return `
+  <section class="mb-4">
+    <div class="flex items-center justify-between mb-1">
+      <h1 class="text-xl font-bold tracking-tight">ใกล้หมดอายุ</h1>
+      <button id="btn-refresh-expiry" title="รีเฟรชข้อมูลล่าสุด" class="text-[#8C97AC] hover:text-[#1C2536] transition shrink-0 flex items-center gap-1 text-[11px]">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+        รีเฟรช
+      </button>
+    </div>
+    <p class="text-[13px] text-[#5C6B84] mb-3">เฉพาะรายการ High Rack ที่กรอกวันหมดอายุไว้ เรียงจากใกล้หมดอายุที่สุด${noExpiry > 0 ? ` — ยังไม่ได้กรอกอีก ${noExpiry.toLocaleString()} รายการ` : ''}</p>
+    <div class="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
+      ${chip(0,  'หมดอายุแล้ว', expired, 'text-[#C4453A]')}
+      ${chip(7,  'ใน 7 วัน',   d7,  'text-[#C9820F]')}
+      ${chip(30, 'ใน 30 วัน',  d30, 'text-[#C9820F]')}
+      ${chip(60, 'ใน 60 วัน',  d60, 'text-[#5C6B84]')}
+      ${chip(-1, 'ทั้งหมด',    all.length, 'text-[#5C6B84]')}
+    </div>
+  </section>
+
+  ${all.length === 0
+    ? emptyState('ยังไม่มีรายการที่กรอกวันหมดอายุ — เริ่มกรอกได้ที่หน้าเพิ่มสินค้า หรือแก้ไขจากหน้าค้นหาด้วย Location')
+    : shown.length === 0
+      ? emptyState('ไม่มีรายการในช่วงนี้')
+      : `<div class="space-y-2.5">${shown.slice(0, 200).map(renderExpiryCard).join('')}</div>
+         ${shown.length > 200 ? `<p class="text-center text-[11px] text-[#C9820F] mt-3">แสดง 200 จาก ${shown.length} รายการ</p>` : ''}`}
+  `;
+}
+
+function renderExpiryCard(x){
+  const r = x.r, info = x.info;
+  const tone = info.tone === 'expired'
+    ? { bg:'bg-[#FBE9E7]', text:'text-[#C4453A]', bar:'#C4453A' }
+    : info.days <= 7 ? { bg:'bg-[#FBF0DC]', text:'text-[#C9820F]', bar:'#C9820F' }
+    : { bg:'bg-[#F4F5F7]', text:'text-[#5C6B84]', bar:'#C7CEDB' };
+  const t = lastTouch(r);
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] overflow-hidden fade-in flex">
+    <div class="w-1.5 shrink-0" style="background:${tone.bar}"></div>
+    <div class="flex-1 min-w-0 p-3.5">
+      <div class="flex items-start justify-between gap-2 mb-2">
+        <div class="min-w-0">
+          <div class="text-sm font-semibold truncate">${escapeHtml(r.item_desc || '(ไม่มีชื่อสินค้าในฐานข้อมูล)')}</div>
+          <div class="mono text-[11px] text-[#8C97AC]">Item ${escapeHtml(r.item_no)} · Qty ${escapeHtml(String(r.qty ?? '-'))}</div>
+        </div>
+        <span class="shrink-0 px-2 py-1 rounded-lg text-[11px] font-bold ${tone.bg} ${tone.text} text-center leading-tight">
+          <span class="mono block">${escapeHtml(info.text)}</span>
+          ${escapeHtml(expiryNote(info) || 'เหลือ ' + info.days + ' วัน')}
+        </span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button data-goto-loc="${escapeHtml(r.location_id)}" class="tag-loc text-sm px-3 py-1.5 leading-none">${escapeHtml(r.location_id)}</button>
+        <span class="text-[10px] text-[#8C97AC] truncate">แก้ไขล่าสุด: ${escapeHtml(t.who)} <span class="mono">${escapeHtml(fmtDateTime(t.when))}</span></span>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============================= PAGE 2b: LOG ============================= */
+function renderLogPage(){
+  return `
+  <section class="mb-4">
+    <div class="flex items-center justify-between mb-1">
+      <h1 class="text-xl font-bold tracking-tight">Log การใช้งาน</h1>
+      <button id="btn-refresh-log" title="รีเฟรชข้อมูลล่าสุด" class="text-[#8C97AC] hover:text-[#1C2536] transition shrink-0 flex items-center gap-1 text-[11px]">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+        รีเฟรช
+      </button>
+    </div>
+    <p class="text-[13px] text-[#5C6B84]">ประวัติการเพิ่ม/แก้ไข/ลบข้อมูล ทุกคนดูได้ — แสดงล่าสุด ${STATE.log.length.toLocaleString()} รายการ</p>
+  </section>
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] overflow-hidden">
+    <div class="overflow-x-auto scrollbar-thin">
+      <table class="w-full text-[12px]">
+        <thead class="bg-[#F9FAFB] text-[#8C97AC] text-left">
+          <tr>
+            <th class="px-3 py-2 font-semibold whitespace-nowrap">เวลา</th>
+            <th class="px-3 py-2 font-semibold">ผู้ทำรายการ</th>
+            <th class="px-3 py-2 font-semibold">การกระทำ</th>
+            <th class="px-3 py-2 font-semibold">รายละเอียด</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${STATE.log.map(l => `
+            <tr class="border-t border-[#F0F1F4]">
+              <td class="px-3 py-2 text-[#8C97AC] whitespace-nowrap mono">${fmtDateTime(l.timestamp)}</td>
+              <td class="px-3 py-2 font-medium whitespace-nowrap">${escapeHtml(l.user||'-')}</td>
+              <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(l.action||'-')}</td>
+              <td class="px-3 py-2 text-[#5C6B84]">${escapeHtml(l.details||'-')}</td>
+            </tr>
+          `).join('') || `<tr><td colspan="4" class="px-3 py-8 text-center text-[#8C97AC]">ยังไม่มีประวัติการใช้งาน</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  `;
+}
+
+/* ============================= PAGE 3: MANAGE ============================= */
+function renderManagePage(){
+  return `
+  <section class="mb-5 flex items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold tracking-tight mb-1">จัดการข้อมูล</h1>
+      <p class="text-[13px] text-[#5C6B84]">ตรวจสอบข้อมูลและลบรายการ High Rack — อัพโหลดไฟล์ Excel เข้า Low Rack / Item Master ได้จากหน้านี้ หรือวางลง Google Sheets (แท็บ LowRack / Master) โดยตรงก็ได้</p>
+    </div>
+    <div class="shrink-0 flex items-center gap-3">
+      <button id="btn-refresh-manage" title="รีเฟรชข้อมูลล่าสุด" class="text-[11px] font-medium text-[#8C97AC] hover:text-[#1C2536] transition flex items-center gap-1">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+        รีเฟรช
+      </button>
+
+    </div>
+  </section>
+
+  <div class="grid md:grid-cols-3 gap-3 mb-6">
+    ${statCard('Item Master', STATE.masterCount, 'รายการสินค้า')}
+    ${statCard('Low Rack', STATE.low.length, 'ตำแหน่งเดิม')}
+    ${statCard('High Rack', STATE.high.length, 'ตำแหน่งใหม่')}
+  </div>
+
+  ${renderUnknownCard()}
+
+  ${renderUploadCard()}
+
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4 mb-6">
+    <h3 class="font-bold text-sm mb-1">แชร์แอปให้ทีมงาน</h3>
+    <p class="text-[12px] text-[#8C97AC] mb-3">แนะนำให้พนักงานกด "เปิดในเบราว์เซอร์" (Safari/Chrome) แทนการกดลิงก์เปิดในแอปแชท เช่น LINE/Messenger เพราะบางเครื่องมีปัญหาสิทธิ์การเข้าถึงกับเบราว์เซอร์ในแอปแชท</p>
+    <div class="flex flex-col sm:flex-row items-center gap-4">
+      <div class="text-[11px] text-[#8C97AC] leading-relaxed">คัดลอกลิงก์ด้านล่างไปส่งให้ทีมงานได้เลย</div>
+      <div class="flex-1 w-full min-w-0">
+        <div class="text-[11px] font-semibold text-[#5C6B84] mb-1">ลิงก์แอป</div>
+        <div class="flex gap-2">
+          <input id="app-url-input" readonly class="mono flex-1 min-w-0 border border-[#E3E6EC] rounded-lg px-3 py-2 text-[11px] bg-[#F9FAFB] truncate">
+          <button id="btn-copy-url" class="shrink-0 px-3 py-2 rounded-lg text-xs font-semibold btn-primary">คัดลอก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  ${renderManageHighTable()}
+  `;
+}
+
+/* ============================= ตาราง "รายการ High Rack ล่าสุด" + แผนก (ผู้ดูแล) =============================
+   แผนก = เลข 3 ตัวหน้าของ Location → ชื่อในแท็บ Dept (เหมือนกราฟใน Dashboard) · ไม่ได้ตั้งไว้ = "อื่นๆ"
+   ปุ่มด้านบนกรองตามแผนก · แสดงล่าสุด 50 แถวของแผนกที่เลือก */
+let manageDept = '';
+const MANAGE_TABLE_MAX = 50;
+function deptOfLoc(loc){
+  const map = (STATE.depts && STATE.depts.map) || {};
+  return map[String(loc || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 3)] || 'อื่นๆ';
+}
+
+function renderManageHighTable(){
+  const all = STATE.high.slice().reverse();   // ล่าสุดก่อน
+  const count = {};
+  all.forEach(r => { const g = deptOfLoc(r.location_id); count[g] = (count[g] || 0) + 1; });
+  const order = ((STATE.depts && STATE.depts.order) || []).slice();
+  Object.keys(count).forEach(g => { if(order.indexOf(g) < 0) order.push(g); });   // "อื่นๆ" ต่อท้าย
+  if(manageDept && order.indexOf(manageDept) < 0) manageDept = '';
+  const rows = manageDept ? all.filter(r => deptOfLoc(r.location_id) === manageDept) : all;
+
+  const chip = (key, label, n) => `<button data-manage-dept="${escapeHtml(key)}" class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition whitespace-nowrap ${manageDept === key
+    ? 'bg-[#1C2536] text-white border-[#1C2536]' : 'bg-white text-[#5C6B84] border-[#E3E6EC] hover:border-[#1C2536]'}">${escapeHtml(label)} <span class="mono opacity-70">${dashNum(n)}</span></button>`;
+  const chips = `<div class="flex gap-2 overflow-x-auto scrollbar-thin px-4 py-2.5 border-b border-[#E3E6EC]">
+    ${chip('', 'ทั้งหมด', all.length)}${order.map(g => chip(g, g, count[g] || 0)).join('')}
+  </div>`;
+
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] overflow-hidden mb-6">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-[#E3E6EC]">
+      <h3 class="font-bold text-sm">รายการ High Rack ล่าสุด${manageDept ? ' · ' + escapeHtml(manageDept) : ''}</h3>
+      <span class="text-[11px] text-[#8C97AC]">${rows.length > MANAGE_TABLE_MAX ? 'แสดง ' + MANAGE_TABLE_MAX + ' จาก ' : ''}${dashNum(rows.length)} รายการ</span>
+    </div>
+    ${chips}
+    <div class="overflow-x-auto scrollbar-thin">
+      <table class="w-full text-[12px]">
+        <thead class="bg-[#F9FAFB] text-[#8C97AC] text-left">
+          <tr>
+            <th class="px-3 py-2 font-semibold">Location</th>
+            <th class="px-3 py-2 font-semibold">แผนก</th>
+            <th class="px-3 py-2 font-semibold">Item No</th>
+            <th class="px-3 py-2 font-semibold">รายการ</th>
+            <th class="px-3 py-2 font-semibold">Qty</th>
+            <th class="px-3 py-2 font-semibold">หมดอายุ</th>
+            <th class="px-3 py-2 font-semibold">แก้ไขล่าสุด</th>
+            <th class="px-3 py-2"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.slice(0, MANAGE_TABLE_MAX).map(r => {
+            const t = lastTouch(r);
+            const e = expiryInfo(r.expiry);
+            const g = deptOfLoc(r.location_id);
+            return `
+            <tr class="border-t border-[#F0F1F4]">
+              <td class="px-3 py-2 mono font-bold whitespace-nowrap">${escapeHtml(r.location_id)}</td>
+              <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${g === 'อื่นๆ' ? 'bg-[#F4F5F7] text-[#8C97AC]' : 'bg-[#EEF0F4] text-[#3D4A63]'}">${escapeHtml(g)}</span></td>
+              <td class="px-3 py-2 mono">${escapeHtml(r.item_no)}</td>
+              <td class="px-3 py-2 max-w-[180px] truncate">${escapeHtml(r.item_desc||'-')}</td>
+              <td class="px-3 py-2 mono">${escapeHtml(String(r.qty))}</td>
+              <td class="px-3 py-2 mono ${e.tone==='expired'?'text-[#C4453A] font-semibold':e.tone==='soon'?'text-[#C9820F] font-semibold':''}">${escapeHtml(e.text)}</td>
+              <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(t.who)} <span class="text-[#8C97AC] mono">${escapeHtml(fmtDateTime(t.when))}</span></td>
+              <td class="px-3 py-2 text-right"><button data-delete-high="${escapeHtml(r.id)}" class="text-[#C4453A] font-medium">ลบ</button></td>
+            </tr>`;
+          }).join('') || `<tr><td colspan="8" class="px-3 py-8 text-center text-[#8C97AC]">ยังไม่มีรายการ</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ============================= อัพโหลดไฟล์ Excel (ผู้ดูแล) =============================
+   อ่านไฟล์ในเบราว์เซอร์ (SheetJS โหลดเมื่อเลือกไฟล์ครั้งแรก) → จับคู่หัวคอลัมน์ → แสดงตัวอย่าง
+   → ส่งขึ้น server ทีละ 2,000 แถว (Upload.gs) → server สำรองแท็บเดิมแล้วค่อยเขียนจริง */
+const UPL_CHUNK = 2000;
+const UPL_CFG = {
+  low: {
+    label: 'Low Rack', sheet: 'LowRack', keys: ['location', 'item_no'],
+    fields: ['store','seq','loc','location','pick_flow','item_no','barcode','item_desc','facing','max_qty','date','remark'],
+    alias: { location:['locationid'], item_no:['item','itemno','itemnumber','itemcode','sku','รหัสสินค้า'],
+      barcode:['ean','บาร์โค้ด'], item_desc:['description','desc','itemdescription','itemname','ชื่อสินค้า'],
+      max_qty:['max','maxquantity'], facing:['facings','face'] }
+  },
+  master: {
+    label: 'Item Master', sheet: 'Master', keys: ['item_no'],
+    fields: ['item_no','item_desc','barcode'],
+    alias: { item_no:['item','itemno','itemnumber','itemcode','sku','รหัสสินค้า'], barcode:['ean','บาร์โค้ด'],
+      item_desc:['description','desc','itemdescription','itemname','ชื่อสินค้า'] }
+  }
+};
+const UPL = { target:'low', mode:'merge', parsing:false, parsed:null, busy:false, step:'', done:0, total:0, result:null, error:'' };
+
+function uplKey(s){ return String(s ?? '').trim().toLowerCase().replace(/[\s_\-\.]+/g, ''); }
+
+function loadSheetJs(){
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('โหลดตัวอ่านไฟล์ไม่สำเร็จ'));
+    s.onerror = () => reject(new Error('โหลดตัวอ่านไฟล์ไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ต'));
+    document.head.appendChild(s);
+  });
+}
+
+// หาหัวคอลัมน์: ตรงชื่อ (ไม่สนตัวเล็กใหญ่ ช่องว่าง ขีดล่าง) หรือชื่อเรียกอื่นที่พบบ่อย
+function uplMatchHeader(row, cfg){
+  const map = {}, used = new Set();
+  cfg.fields.forEach(f => {
+    const names = [uplKey(f)].concat((cfg.alias[f] || []).map(uplKey));
+    for(let c = 0; c < row.length; c++){
+      if(used.has(c)) continue;
+      if(names.indexOf(uplKey(row[c])) >= 0){ map[f] = c; used.add(c); break; }
+    }
+  });
+  return map;
+}
+
+function uplCell(v){
+  if(v instanceof Date) return isNaN(v.getTime()) ? '' : v.toISOString();
+  if(typeof v === 'number') return Number.isInteger(v) ? v.toFixed(0) : String(v);   // บาร์โค้ด 13 หลักไม่กลายเป็น 8.85E+12
+  return String(v ?? '').replace(/[\r\n\t]+/g, ' ').trim();
+}
+
+async function parseUploadFile(file){
+  const cfg = UPL_CFG[UPL.target];
+  const XLSX = await loadSheetJs();
+  const buf = await file.arrayBuffer();
+  let wb;
+  if(/\.csv$/i.test(file.name)){
+    let text = new TextDecoder('utf-8').decode(buf);
+    if(text.indexOf('\uFFFD') >= 0){ try{ text = new TextDecoder('windows-874').decode(buf); }catch(e){} }   // CSV ภาษาไทยจาก Excel รุ่นเก่า
+    wb = XLSX.read(text, { type:'string', raw:true });
+  }else{
+    wb = XLSX.read(buf, { type:'array', cellDates:true });
+  }
+  const sheetName = wb.SheetNames[0];
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header:1, raw:true, defval:'' });
+
+  // แถวหัวตาราง = แถวใน 10 แถวแรกที่จับคู่คอลัมน์ได้มากที่สุด
+  let hr = -1, map = null, best = 0;
+  for(let i = 0; i < Math.min(10, aoa.length); i++){
+    const m = uplMatchHeader(aoa[i] || [], cfg);
+    const n = Object.keys(m).length;
+    if(n > best){ best = n; hr = i; map = m; }
+  }
+  const missingKeys = cfg.keys.filter(k => !map || map[k] === undefined);
+  if(hr < 0 || missingKeys.length){
+    throw new Error('ไม่พบคอลัมน์ ' + (missingKeys.length ? missingKeys.join(', ') : cfg.keys.join(', ')) +
+      ' ในไฟล์ — แถวหัวตารางต้องมีชื่อคอลัมน์ ' + cfg.keys.join(' และ '));
+  }
+  const present = cfg.fields.filter(f => map[f] !== undefined);
+  const header = aoa[hr] || [];
+  const ignored = header.map((h, c) => ({ h: String(h ?? '').trim(), c })).filter(x => x.h && !Object.values(map).includes(x.c)).map(x => x.h);
+
+  const byKey = new Map();
+  let skipped = 0, dupes = 0;
+  for(let i = hr + 1; i < aoa.length; i++){
+    const src = aoa[i] || [];
+    if(!src.some(v => String(v ?? '').trim() !== '')) continue;
+    const row = cfg.fields.map(f => map[f] === undefined ? '' : uplCell(src[map[f]]));
+    const key = cfg.keys.map(k => row[cfg.fields.indexOf(k)].toUpperCase()).join('|');
+    if(cfg.keys.some(k => !row[cfg.fields.indexOf(k)])){ skipped++; continue; }
+    if(byKey.has(key)){ dupes++; byKey.delete(key); }   // ซ้ำ → ใช้แถวล่าสุด
+    byKey.set(key, row);
+  }
+  const rows = Array.from(byKey.values());
+  if(!rows.length) throw new Error('ไม่มีแถวที่มีข้อมูลครบ (' + cfg.keys.join(' + ') + ')');
+  return { fileName: file.name, sheetName, present, ignored, rows, skipped, dupes, target: UPL.target };
+}
+
+function renderUploadCard(){
+  const cfg = UPL_CFG[UPL.target];
+  const p = UPL.parsed && UPL.parsed.target === UPL.target ? UPL.parsed : null;
+  const currentCount = UPL.target === 'low' ? STATE.low.length : STATE.masterCount;
+  const seg = (attr, val, cur, label) => `<button ${attr}="${val}" ${UPL.busy?'disabled':''} class="flex-1 rounded-lg py-2 text-xs font-semibold border transition ${cur===val?'bg-[#1C2536] text-white border-[#1C2536]':'bg-white text-[#5C6B84] border-[#E3E6EC]'}">${label}</button>`;
+
+  let body = '';
+  if(UPL.busy){
+    const pct = UPL.total ? Math.round(UPL.done / UPL.total * 100) : 0;
+    body = `
+      <div class="text-[12px] text-[#5C6B84] mb-2">${UPL.step === 'commit' ? 'กำลังสำรองแท็บเดิมและบันทึกลงชีต… (อาจใช้เวลาสักครู่ อย่าปิดหน้านี้)' : `กำลังส่งข้อมูล ${UPL.done.toLocaleString()} / ${UPL.total.toLocaleString()} แถว`}</div>
+      <div class="h-2 rounded-full bg-[#F4F5F7] overflow-hidden"><div class="h-full bg-[#F5A623] transition-all" style="width:${UPL.step === 'commit' ? 100 : pct}%"></div></div>`;
+  }else if(p){
+    const preview = p.rows.slice(0, 5);
+    const cols = p.present.map(f => cfg.fields.indexOf(f));
+    body = `
+      <div class="rounded-xl bg-[#F9FAFB] border border-[#E3E6EC] p-3 mb-3 text-[12px] space-y-1.5">
+        <div><span class="text-[#8C97AC]">ไฟล์:</span> <span class="font-semibold">${escapeHtml(p.fileName)}</span> <span class="text-[#8C97AC]">· ชีต ${escapeHtml(p.sheetName)}</span></div>
+        <div><span class="font-bold text-[#1F8B5B]">พร้อมอัพโหลด ${p.rows.length.toLocaleString()} แถว</span>
+          ${p.skipped ? `<span class="text-[#C9820F]"> · ข้าม ${p.skipped.toLocaleString()} แถว (ไม่มี ${cfg.keys.join('/')})</span>` : ''}
+          ${p.dupes ? `<span class="text-[#C9820F]"> · ซ้ำ ${p.dupes.toLocaleString()} แถว (ใช้แถวล่าสุด)</span>` : ''}</div>
+        <div class="flex flex-wrap gap-1 pt-1">
+          ${cfg.fields.map(f => p.present.includes(f)
+            ? `<span class="px-2 py-0.5 rounded-full bg-[#E7F5EE] text-[#1F8B5B] mono text-[11px]">✓ ${f}</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-[#F4F5F7] text-[#8C97AC] mono text-[11px]" title="ไม่มีในไฟล์">– ${f}</span>`).join('')}
+        </div>
+        ${p.ignored.length ? `<div class="text-[11px] text-[#8C97AC]">คอลัมน์ที่ไม่ได้ใช้: ${escapeHtml(p.ignored.join(', '))}</div>` : ''}
+        <div class="text-[11px] text-[#8C97AC]">${UPL.mode === 'merge'
+          ? 'คอลัมน์ที่ไม่มีในไฟล์ (–) จะคงค่าเดิมไว้'
+          : 'คอลัมน์ที่ไม่มีในไฟล์ (–) จะเป็นค่าว่าง'}${UPL.target === 'low' ? ' · คอลัมน์ date ระบบใส่เวลาที่อัพโหลดให้เอง' : ''}</div>
+      </div>
+      <div class="overflow-x-auto scrollbar-thin mb-3 border border-[#E3E6EC] rounded-xl">
+        <table class="w-full text-[11px]">
+          <thead class="bg-[#F9FAFB] text-[#8C97AC]"><tr>${p.present.map(f => `<th class="px-2 py-1.5 text-left font-semibold mono whitespace-nowrap">${f}</th>`).join('')}</tr></thead>
+          <tbody>${preview.map(r => `<tr class="border-t border-[#F0F1F4]">${cols.map(c => `<td class="px-2 py-1.5 mono whitespace-nowrap max-w-[220px] truncate">${escapeHtml(r[c])}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>
+      ${UPL.mode === 'replace' ? `<div class="rounded-xl bg-[#FBE9E7] text-[#C4453A] text-[12px] font-semibold px-3 py-2 mb-3">แทนที่ทั้งแท็บ: ข้อมูล ${cfg.label} เดิม ${currentCount.toLocaleString()} แถวจะถูกล้าง เหลือเฉพาะ ${p.rows.length.toLocaleString()} แถวจากไฟล์นี้ (มีสำรองไว้)</div>` : ''}
+      <div class="flex gap-2">
+        <button id="btn-upl-go" class="flex-1 btn-primary rounded-xl py-2.5 text-sm font-semibold">ยืนยันอัพโหลด ${p.rows.length.toLocaleString()} แถว</button>
+        <button id="btn-upl-cancel" class="px-4 rounded-xl text-sm font-medium text-[#5C6B84] hover:bg-[#F4F5F7]">ยกเลิก</button>
+      </div>`;
+  }else{
+    body = `
+      <label class="block border-2 border-dashed border-[#C7CEDB] rounded-xl p-5 text-center cursor-pointer hover:border-[#F5A623] transition ${UPL.parsing?'opacity-60 pointer-events-none':''}">
+        <input id="upl-file" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+        <div class="text-sm font-semibold text-[#1C2536]">${UPL.parsing ? 'กำลังอ่านไฟล์…' : 'เลือกไฟล์ Excel / CSV'}</div>
+        <div class="text-[11px] text-[#8C97AC] mt-1">อ่านชีตแรกของไฟล์ · ต้องมีแถวหัวตาราง และมีคอลัมน์ ${cfg.keys.join(' + ')}</div>
+      </label>`;
+  }
+
+  const res = UPL.result && !UPL.busy && !p ? `
+    <div class="rounded-xl bg-[#E7F5EE] text-[#1F8B5B] text-[12px] px-3 py-2 mt-3">
+      <b>อัพโหลดเรียบร้อย</b> · เพิ่ม ${UPL.result.added.toLocaleString()} · อัพเดท ${UPL.result.updated.toLocaleString()} · รวมในแท็บ ${UPL.result.total.toLocaleString()} แถว
+      ${UPL.result.masterAdded > 0 ? `<div class="mt-0.5">+ เพิ่มสินค้าใหม่เข้า Item Master อัตโนมัติ ${UPL.result.masterAdded.toLocaleString()} รายการ</div>` : ''}
+      ${UPL.result.masterAdded < 0 ? `<div class="mt-0.5 text-[#C9820F]">เติม Item Master อัตโนมัติไม่สำเร็จ — รัน syncMasterFromLow จากตัวแก้ไข Apps Script</div>` : ''}
+      <div class="text-[11px] opacity-80 mt-0.5">สำรองข้อมูลเดิมไว้ที่แท็บ ${escapeHtml(UPL.result.backup)} (ซ่อนอยู่ในชีต)</div>
+    </div>` : '';
+  const err = UPL.error ? `<div class="rounded-xl bg-[#FBE9E7] text-[#C4453A] text-[12px] px-3 py-2 mt-3">${escapeHtml(UPL.error)}</div>` : '';
+
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4 mb-6">
+    <h3 class="font-bold text-sm mb-1">อัพโหลดไฟล์ Excel</h3>
+    <p class="text-[12px] text-[#8C97AC] mb-3">ก่อนบันทึกจะสำรองแท็บเดิมไว้ทุกครั้ง (ซ่อนอยู่ในชีต เก็บล่าสุด 2 ชุด)</p>
+    <div class="flex gap-2 mb-2">${seg('data-upl-target','low',UPL.target,'Low Rack')}${seg('data-upl-target','master',UPL.target,'Item Master')}</div>
+    <div class="flex gap-2 mb-1">${seg('data-upl-mode','merge',UPL.mode,'อัพเดท / เพิ่ม')}${seg('data-upl-mode','replace',UPL.mode,'แทนที่ทั้งแท็บ')}</div>
+    <p class="text-[11px] text-[#8C97AC] mb-3">${UPL.mode === 'merge'
+      ? `แถวที่ ${cfg.keys.join(' + ')} ตรงกับของเดิม = อัพเดท · ไม่ตรง = เพิ่มใหม่ · แถวเดิมที่ไม่มีในไฟล์ยังอยู่เหมือนเดิม`
+      : `ล้างแท็บ ${cfg.sheet} แล้วใส่ข้อมูลจากไฟล์ทั้งหมด — ใช้เมื่อไฟล์เป็นข้อมูลครบทั้งสาขา`}</p>
+    ${body}${res}${err}
+  </div>`;
+}
+
+async function startUpload(){
+  const p = UPL.parsed;
+  if(!p || UPL.busy) return;
+  const cfg = UPL_CFG[p.target];
+  if(UPL.mode === 'replace' && !(await appConfirm(`คุณต้องการยืนยันหรือไม่?\n\nแทนที่ข้อมูล ${cfg.label} ทั้งหมดด้วยไฟล์นี้ (${p.rows.length.toLocaleString()} แถว)\nข้อมูลเดิมจะถูกสำรองไว้ในแท็บซ่อน`, { okText:'แทนที่ทั้งหมด', danger:true }))) return;
+  UPL.busy = true; UPL.error = ''; UPL.result = null; UPL.done = 0; UPL.total = p.rows.length; UPL.step = 'send';
+  render();
+  let sid = null;
+  try{
+    const b = await gsRun('uploadBegin', p.target, UPL.mode, p.present, p.rows.length, p.fileName, STATE.operator.trim() || 'ผู้ดูแลระบบ');
+    sid = b.sessionId;
+    for(let i = 0; i < p.rows.length; i += UPL_CHUNK){
+      await gsRun('uploadChunk', sid, p.rows.slice(i, i + UPL_CHUNK));
+      UPL.done = Math.min(i + UPL_CHUNK, p.rows.length);
+      if(STATE.tab === 'manage') render();
+    }
+    UPL.step = 'commit';
+    if(STATE.tab === 'manage') render();
+    UPL.result = await gsRun('uploadCommit', sid);
+    UPL.parsed = null;
+    showToast('อัพโหลด ' + cfg.label + ' เรียบร้อย', 'ok');
+    UPL.busy = false;
+    UNK.at = 0;   // Master อาจเปลี่ยน → เช็ครายการแจ้งเตือนใหม่
+    await refreshData(true);   // โหลดตารางใหม่ + ล้างชื่อสินค้าที่จำไว้
+    return;
+  }catch(err){
+    UPL.error = 'อัพโหลดไม่สำเร็จ: ' + ((err && err.message) || err) + ' — ข้อมูลในชีตยังเป็นของเดิม';
+    if(sid) gsRun('uploadAbort', sid).catch(() => {});
+  }
+  UPL.busy = false;
+  render();
+}
+
+function bindUploadEvents(){
+  document.querySelectorAll('[data-upl-target]').forEach(btn => btn.addEventListener('click', () => {
+    if(UPL.busy) return;
+    UPL.target = btn.dataset.uplTarget; UPL.parsed = null; UPL.error = ''; UPL.result = null; render();
+  }));
+  document.querySelectorAll('[data-upl-mode]').forEach(btn => btn.addEventListener('click', () => {
+    if(UPL.busy) return;
+    UPL.mode = btn.dataset.uplMode; render();
+  }));
+  document.getElementById('upl-file')?.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    UPL.parsing = true; UPL.error = ''; UPL.result = null; render();
+    try{ UPL.parsed = await parseUploadFile(f); }
+    catch(err){ UPL.parsed = null; UPL.error = (err && err.message) || String(err); }
+    UPL.parsing = false; render();
+  });
+  document.getElementById('btn-upl-go')?.addEventListener('click', startUpload);
+  document.getElementById('btn-upl-cancel')?.addEventListener('click', () => { UPL.parsed = null; UPL.error = ''; render(); });
+}
+
+/* ============================= แจ้งเตือน: High Rack ที่ไม่มีใน Master (ผู้ดูแล) =============================
+   ส่วนใหญ่คือรหัสพิมพ์ผิด → ผู้ดูแลเลือกเอง: "ดู Location" ไปแก้/ลบ หรือ "เพิ่มเข้า Master" (ต้องใส่ชื่อสินค้า) */
+const UNK = { data:null, loading:false, error:'', open:'', saving:false, at:0 };
+
+function loadUnknown(){
+  if(UNK.loading) return;
+  UNK.loading = true; UNK.error = '';
+  gsRun('getUnknownHighItems')
+    .then(d => { UNK.data = d; UNK.at = Date.now(); })
+    .catch(err => { if(!err.silent) UNK.error = (err && err.message) || String(err); })
+    .finally(() => { UNK.loading = false; if(STATE.tab === 'manage') render(); });
+}
+
+function renderUnknownCard(){
+  const d = UNK.data;
+  const head = (extra) => `
+    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#E3E6EC]">
+      <div class="flex items-center gap-2">
+        <h3 class="font-bold text-sm">High Rack ที่ไม่มีใน Master</h3>
+        ${d && d.total ? `<span class="px-2 py-0.5 rounded-full bg-[#FBE9E7] text-[#C4453A] text-[11px] font-bold mono">${d.total.toLocaleString()}</span>` : ''}
+      </div>
+      <button id="btn-unk-refresh" class="text-[11px] font-medium text-[#8C97AC] hover:text-[#1C2536] flex items-center gap-1">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+        ${UNK.loading ? 'กำลังเช็ค…' : 'เช็คใหม่'}
+      </button>
+    </div>${extra || ''}`;
+
+  let body;
+  if(UNK.error) body = `<div class="px-4 py-4 text-[12px] text-[#C4453A]">เช็คไม่สำเร็จ: ${escapeHtml(UNK.error)}</div>`;
+  else if(!d) body = `<div class="px-4 py-6 text-center text-[12px] text-[#8C97AC]">กำลังเช็ค…</div>`;
+  else if(!d.total) body = `<div class="px-4 py-4 text-[12px] text-[#1F8B5B] font-semibold">✓ ทุกรายการใน High Rack มีอยู่ใน Master</div>`;
+  else body = `
+    <p class="px-4 pt-3 text-[12px] text-[#5C6B84]">${d.total.toLocaleString()} รหัส (${d.rows.toLocaleString()} แถว) — ส่วนใหญ่คือรหัสพิมพ์ผิด ให้กด "ดู Location" ไปแก้/ลบ · ถ้าเป็นสินค้าจริงให้กด "เพิ่มเข้า Master"</p>
+    <div class="divide-y divide-[#F0F1F4]">
+      ${d.items.map(it => {
+        const open = UNK.open === it.item_no;
+        return `
+        <div class="px-4 py-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="mono text-sm font-bold">${escapeHtml(it.item_no)}</div>
+              <div class="text-[12px] ${it.desc ? 'text-[#1C2536]' : 'text-[#8C97AC]'} truncate">${escapeHtml(it.desc || 'ไม่มีชื่อสินค้า')}${it.barcode ? ' · <span class="mono">' + escapeHtml(it.barcode) + '</span>' : ''}</div>
+              <div class="text-[11px] text-[#8C97AC] mt-1 flex flex-wrap items-center gap-1">
+                ${it.locations.slice(0, 6).map(l => `<button data-unk-loc="${escapeHtml(l)}" class="tag-loc text-[11px] px-2 py-0.5 leading-none">${escapeHtml(l)}</button>`).join('')}
+                ${it.locations.length > 6 ? `<span>+${it.locations.length - 6}</span>` : ''}
+                <span>· ${it.rows} แถว · Qty ${it.qty.toLocaleString()} · ${escapeHtml(it.lastBy || '-')} <span class="mono">${escapeHtml(fmtDateTime(it.lastAt))}</span></span>
+              </div>
+            </div>
+            ${open ? '' : `<button data-unk-add="${escapeHtml(it.item_no)}" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#E3E6EC] text-[#5C6B84] hover:border-[#1C2536]">เพิ่มเข้า Master</button>`}
+          </div>
+          ${open ? `
+          <div class="mt-2 p-3 rounded-xl bg-[#F9FAFB] border border-[#E3E6EC]">
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <input id="unk-desc" value="${escapeHtml(it.desc)}" placeholder="ชื่อสินค้า (จำเป็น)" class="col-span-2 border border-[#E3E6EC] rounded-lg px-2.5 py-2 text-xs bg-white">
+              <input id="unk-bc" value="${escapeHtml(it.barcode)}" placeholder="Barcode (ถ้ามี)" inputmode="numeric" class="mono col-span-1 border border-[#E3E6EC] rounded-lg px-2.5 py-2 text-xs bg-white">
+            </div>
+            <div class="flex gap-2">
+              <button data-unk-save="${escapeHtml(it.item_no)}" ${UNK.saving ? 'disabled' : ''} class="flex-1 btn-primary rounded-lg py-2 text-xs font-semibold">${UNK.saving ? 'กำลังบันทึก…' : 'ยืนยันเพิ่ม ' + escapeHtml(it.item_no) + ' เข้า Master'}</button>
+              <button id="btn-unk-cancel" class="px-3 rounded-lg text-xs font-medium text-[#5C6B84] hover:bg-[#F4F5F7]">ยกเลิก</button>
+            </div>
+          </div>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    ${d.total > d.items.length ? `<p class="px-4 py-2 text-[11px] text-[#C9820F]">แสดง ${d.items.length} จาก ${d.total} รหัส (ล่าสุดก่อน)</p>` : ''}`;
+
+  return `<div class="bg-white rounded-2xl border ${d && d.total ? 'border-[#F3C9C3]' : 'border-[#E3E6EC]'} overflow-hidden mb-6">${head()}${body}</div>`;
+}
+
+function bindUnknownEvents(){
+  document.getElementById('btn-unk-refresh')?.addEventListener('click', () => { loadUnknown(); render(); });
+  document.querySelectorAll('[data-unk-loc]').forEach(btn => btn.addEventListener('click', () => {
+    searchMode = 'location'; searchQuery = btn.dataset.unkLoc; STATE.tab = 'search'; render();
+  }));
+  document.querySelectorAll('[data-unk-add]').forEach(btn => btn.addEventListener('click', () => {
+    UNK.open = btn.dataset.unkAdd; render();
+    document.getElementById('unk-desc')?.focus();
+  }));
+  document.getElementById('btn-unk-cancel')?.addEventListener('click', () => { UNK.open = ''; render(); });
+  document.querySelectorAll('[data-unk-save]').forEach(btn => btn.addEventListener('click', async () => {
+    const desc = (document.getElementById('unk-desc')?.value || '').trim();
+    const bc = (document.getElementById('unk-bc')?.value || '').trim();
+    if(!desc){ showToast('กรุณาใส่ชื่อสินค้า', 'warn'); return; }
+    UNK.saving = true; render();
+    try{
+      const r = await gsRun('addMasterItem', btn.dataset.unkSave, desc, bc, STATE.operator.trim() || 'ผู้ดูแลระบบ');
+      showToast('เพิ่ม ' + r.item_no + ' เข้า Master แล้ว' + (r.fixed ? ' · เติมชื่อให้ High Rack ' + r.fixed + ' แถว' : ''), 'ok');
+      UNK.open = '';
+      if(UNK.data){
+        UNK.data.items = UNK.data.items.filter(x => x.item_no !== r.item_no);
+        UNK.data.total = Math.max(0, UNK.data.total - 1);
+      }
+      ITEM_CACHE.delete(r.item_no);
+      if(r.fixed) refreshData(true);
+    }catch(err){
+      failToast('เพิ่มไม่สำเร็จ: ', err);
+    }
+    UNK.saving = false; render();
+  }));
+  // เปิดหน้าจัดการข้อมูลครั้งแรก หรือเช็คไว้นานเกิน 5 นาที → เช็คใหม่
+  if(!UNK.loading && !UNK.error && (!UNK.data || Date.now() - UNK.at > 300000)) setTimeout(loadUnknown, 0);
+}
+
+function statCard(label, value, sub){
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4">
+    <div class="text-[11px] font-semibold text-[#8C97AC] mb-1">${label}</div>
+    <div class="text-2xl font-bold mono">${value.toLocaleString()}</div>
+    <div class="text-[11px] text-[#8C97AC] mt-0.5">${sub}</div>
+  </div>`;
+}
+
+/* ============================= PAGE: DASHBOARD (สรุปการใช้งาน) =============================
+   ดึงสรุปจาก server (getDashboardData ใน Dashboard.gs) — นับจาก Log ทั้งชีต ไม่ใช่แค่ 100 แถวล่าสุดในแอป */
+const DASH = { days: 7, data: null, loading: false, error: '', at: 0 };   // at = เวลาที่หน้าเว็บโหลดล่าสุด (ไม่ใช่เวลาที่ server คำนวณ)
+const DASH_C = { add:'#1F8B5B', edit:'#F5A623', del:'#C4453A', hour:'#1C2536' };
+
+function loadDashboard(force){
+  if(DASH.loading) return;
+  DASH.loading = true; DASH.error = '';
+  if(STATE.tab === 'dashboard') render();
+  gsRun('getDashboardData', DASH.days, !!force)
+    .then(d => { DASH.data = d; })
+    .catch(err => { if(!err.silent) DASH.error = (err && err.message) || String(err); })
+    .finally(() => { DASH.loading = false; DASH.at = Date.now(); if(STATE.tab === 'dashboard') render(); });
+}
+
+function dashNum(n){ return Number(n || 0).toLocaleString('en-US'); }
+function dashDm(ymd){ const p = String(ymd).split('-'); return (+p[2]) + '/' + (+p[1]); }
+function dashAgo(iso){
+  if(!iso) return '-';
+  const d = new Date(iso), m = (Date.now() - d.getTime()) / 60000;
+  if(m < 1) return 'เมื่อสักครู่';
+  if(m < 60) return Math.floor(m) + ' นาทีที่แล้ว';
+  if(m < 1440) return Math.floor(m / 60) + ' ชม.ที่แล้ว';
+  return fmtDateTime(iso);
+}
+
+function dashCard(label, value, color, tone){
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4">
+    <div class="text-[11px] font-semibold text-[#8C97AC] mb-1 flex items-center gap-1.5">${color ? `<span class="w-2 h-2 rounded-sm inline-block" style="background:${color}"></span>` : ''}${label}</div>
+    <div class="text-2xl font-bold mono ${tone || ''}">${value}</div>
+  </div>`;
+}
+
+/* การ์ดวันหมดอายุ: แดงเข้ม → อ่อน จากซ้ายไปขวา (เร่งด่วนมาก → น้อย)
+   ตัวหนังสือบนพื้นเข้มเป็นสีขาว · บนพื้นอ่อนเป็นแดงเข้ม — คอนทราสต์อ่านง่ายทุกใบ */
+const DASH_RED = [
+  { bg:'#A61B12', border:'#A61B12', label:'rgba(255,255,255,.82)', value:'#FFFFFF' },
+  { bg:'#D23A2F', border:'#D23A2F', label:'rgba(255,255,255,.85)', value:'#FFFFFF' },
+  { bg:'#F6B8B1', border:'#F0A39B', label:'#8A1C14', value:'#7A140D' },
+  { bg:'#FDEDEB', border:'#F7D4D0', label:'#9B2C24', value:'#7A140D' }
+];
+function dashRedCard(label, value, step){
+  const c = DASH_RED[step];
+  return `
+  <div class="rounded-2xl border p-4" style="background:${c.bg};border-color:${c.border}">
+    <div class="text-[11px] font-semibold mb-1" style="color:${c.label}">${label}</div>
+    <div class="text-2xl font-bold mono" style="color:${c.value}">${value}</div>
+  </div>`;
+}
+
+function dashLegend(){
+  return `<div class="flex gap-3 text-[11px] font-normal text-[#8C97AC]">
+    ${[['add','เพิ่ม'],['edit','แก้ไข'],['del','ลบ']].map(([k, l]) => `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:${DASH_C[k]}"></span>${l}</span>`).join('')}
+  </div>`;
+}
+
+function dashDailyChart(daily){
+  let max = 1;
+  daily.forEach(x => { max = Math.max(max, x.add + x.edit + x.del); });
+  const showNum = daily.length <= 14;
+  const every = Math.ceil(daily.length / 10);
+  const cols = daily.map(x => {
+    const sum = x.add + x.edit + x.del;
+    const tip = `${dashDm(x.d)} · เพิ่ม ${x.add} · แก้ไข ${x.edit} · ลบ ${x.del}`;
+    return `<div class="flex-1 min-w-0 h-full flex flex-col justify-end" title="${escapeHtml(tip)}">
+      ${showNum && sum ? `<div class="text-[10px] text-[#8C97AC] text-center mono leading-4">${sum}</div>` : ''}
+      <div class="flex flex-col-reverse rounded-t overflow-hidden" style="height:${sum / max * 100}%">
+        ${['add','edit','del'].map(k => x[k] ? `<div style="flex:${x[k]};background:${DASH_C[k]}"></div>` : '').join('')}
+      </div>
+    </div>`;
+  }).join('');
+  const axis = daily.map((x, i) => `<div class="flex-1 min-w-0 text-center whitespace-nowrap">${(daily.length - 1 - i) % every === 0 ? dashDm(x.d) : ''}</div>`).join('');
+  return `<div class="flex items-end gap-[3px] h-[170px] pt-4 border-b border-[#E3E6EC]">${cols}</div>
+    <div class="flex gap-[3px] mt-1 text-[10px] text-[#8C97AC] mono">${axis}</div>`;
+}
+
+function dashHourChart(hours){
+  const max = Math.max(1, ...hours);
+  const cols = hours.map((n, h) => `<div class="flex-1 min-w-0 h-full flex flex-col justify-end" title="${h}:00–${h}:59 · ${n} ครั้ง">
+    <div class="rounded-t" style="height:${n / max * 100}%;background:${DASH_C.hour}"></div></div>`).join('');
+  const axis = hours.map((n, h) => `<div class="flex-1 min-w-0 text-center">${h % 3 === 0 ? h : ''}</div>`).join('');
+  return `<div class="flex items-end gap-[2px] h-[130px] border-b border-[#E3E6EC]">${cols}</div>
+    <div class="flex gap-[2px] mt-1 text-[10px] text-[#8C97AC] mono">${axis}</div>`;
+}
+
+function dashUsers(users){
+  if(!users.length) return `<p class="text-[12px] text-[#8C97AC] py-4 text-center">ยังไม่มีการใช้งานในช่วงนี้</p>`;
+  const max = users[0].total || 1;
+  return `<div class="overflow-x-auto scrollbar-thin"><table class="w-full text-[12px]">
+    <thead class="text-[#8C97AC]"><tr>
+      <th class="text-left font-semibold py-2 pr-2">พนักงาน</th>
+      <th class="text-right font-semibold py-2 px-2">เพิ่ม</th>
+      <th class="text-right font-semibold py-2 px-2">แก้ไข</th>
+      <th class="text-right font-semibold py-2 px-2">ลบ</th>
+      <th class="text-right font-semibold py-2 px-2">รวม</th>
+      <th class="py-2 px-2 w-[90px]"></th>
+      <th class="text-right font-semibold py-2 pl-2">ล่าสุด</th>
+    </tr></thead>
+    <tbody>${users.map(u => `
+      <tr class="border-t border-[#F0F1F4]">
+        <td class="py-2 pr-2 font-medium max-w-[160px] truncate" title="${escapeHtml(u.name)}">${escapeHtml(u.name)}</td>
+        <td class="py-2 px-2 text-right mono">${dashNum(u.add)}</td>
+        <td class="py-2 px-2 text-right mono">${dashNum(u.edit)}</td>
+        <td class="py-2 px-2 text-right mono">${dashNum(u.del)}</td>
+        <td class="py-2 px-2 text-right mono font-bold">${dashNum(u.total)}</td>
+        <td class="py-2 px-2"><div class="flex h-1.5 rounded-full overflow-hidden bg-[#F4F5F7]" style="width:${Math.max(u.total / max * 100, 4)}%">
+          ${['add','edit','del'].map(k => u[k] ? `<div style="flex:${u[k]};background:${DASH_C[k]}"></div>` : '').join('')}</div></td>
+        <td class="py-2 pl-2 text-right text-[#8C97AC] whitespace-nowrap">${escapeHtml(dashAgo(u.last))}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ===================== กราฟเส้น: Location ที่ใช้ 30 วันย้อนหลัง =====================
+   SVG วาดเส้น/พื้นที่ (ยืดตามความกว้างจอ) · ตัวเลขแกน จุด และ tooltip เป็น HTML จะได้ไม่บิดตอนจอแคบ */
+const TREND_H = 160;
+const TREND_C = { line:'#C9820F', area:'rgba(245,166,35,0.14)', grid:'#EEF0F4' };
+
+function dashNiceStep(raw){
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  const f = raw / p;
+  return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p);
+}
+function dashTrendScale(pts){
+  const top = Math.max(1, ...pts.map(p => p.n));
+  const step = dashNiceStep(top / 4);
+  const max = Math.ceil(top / step) * step;
+  const ticks = [];
+  for(let v = 0; v <= max; v += step) ticks.push(v);
+  return { max, ticks };
+}
+function dashTrendX(i, n){ return n <= 1 ? 50 : i / (n - 1) * 100; }          // %
+function dashTrendY(v, max, h){ return h - v / max * h; }                       // px
+
+/* ---------- กราฟ 30 วัน แยกแผนกละกราฟ (เลข 3 ตัวหน้าของ Location · ชื่อแผนกตั้งที่แท็บ Dept ในชีต) ----------
+   key '' = ทั้งหมด · แต่ละกราฟใช้สเกลของตัวเอง (แผนกเล็กจะได้เห็นความเคลื่อนไหวชัด) */
+function dashDeptLabel(x){ return x.name || x.key; }
+function dashTrendPts(data, key){
+  if(!data || !data.locTrend) return [];
+  const arr = key && data.locTrendDept && data.locTrendDept.byDept ? data.locTrendDept.byDept[key] : null;
+  if(!key || !arr) return data.locTrend;
+  return data.locTrend.map((p, i) => ({ d: p.d, n: arr[i] || 0 }));
+}
+
+function dashTrendSummary(pts){
+  if(!pts || !pts.length) return '';
+  const diff = pts[pts.length - 1].n - pts[0].n;
+  const txt = diff > 0 ? '▲ +' + dashNum(diff) : diff < 0 ? '▼ −' + dashNum(-diff) : 'เท่าเดิม';
+  return `<span class="text-[11px] font-normal text-[#5C6B84]">${txt} จาก ${dashDm(pts[0].d)}</span>`;
+}
+
+function dashTrendChart(pts, key, h, compact){
+  h = h || TREND_H;
+  if(!pts || !pts.length) return `<p class="text-[12px] text-[#8C97AC] py-4 text-center">ยังไม่มีข้อมูล — กดรีเฟรชอีกครั้ง</p>`;
+  const n = pts.length;
+  const { max, ticks } = dashTrendScale(pts);
+  const X = i => dashTrendX(i, n) * 10;            // หน่วย viewBox 0–1000
+  const Y = v => dashTrendY(v, max, h);
+  const line = pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.n).toFixed(1)).join(' ');
+  const last = pts[n - 1];
+  const showTicks = h < 140 ? [0, max] : ticks;    // กราฟเล็ก: บอกแค่ 0 กับค่าสูงสุด
+  const grid = showTicks.map(v => `<line x1="0" x2="1000" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#E3E6EC' : TREND_C.grid}" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
+  const yLabels = showTicks.map(v => `<div class="absolute right-0 text-[10px] mono text-[#8C97AC] leading-none" style="top:${Y(v) - 5}px">${dashNum(v)}</div>`).join('');
+  const every = h < 140 ? 10 : 5;
+  const xLabels = pts.map((p, i) => {
+    if((n - 1 - i) % every !== 0) return '';
+    const tx = i === n - 1 ? '-100%' : i === 0 ? '0' : '-50%';
+    return `<div class="absolute whitespace-nowrap" style="left:${dashTrendX(i, n)}%;transform:translateX(${tx})">${dashDm(p.d)}</div>`;
+  }).join('');
+  return `
+  <div class="flex gap-2">
+    ${compact ? '' : `<div class="relative w-7 shrink-0" style="height:${h}px">${yLabels}</div>`}
+    <div class="relative flex-1 min-w-0 cursor-crosshair select-none" data-trend="${escapeHtml(key || '')}" data-max="${max}" data-h="${h}" style="height:${h}px;touch-action:pan-y">
+      <svg class="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 1000 ${h}" preserveAspectRatio="none" aria-hidden="true">
+        ${grid}
+        <polygon points="0,${h} ${line} 1000,${h}" fill="${TREND_C.area}"/>
+        <polyline points="${line}" fill="none" stroke="${TREND_C.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="absolute rounded-full pointer-events-none" style="width:9px;height:9px;left:${dashTrendX(n - 1, n)}%;top:${Y(last.n)}px;transform:translate(-50%,-50%);background:${TREND_C.line};box-shadow:0 0 0 2px #fff"></div>
+      <div data-trend-x class="absolute top-0 bottom-0 w-px bg-[#8C97AC] pointer-events-none" style="display:none"></div>
+      <div data-trend-dot class="absolute rounded-full pointer-events-none" style="display:none;width:10px;height:10px;transform:translate(-50%,-50%);background:${TREND_C.line};box-shadow:0 0 0 2px #fff"></div>
+      <div data-trend-tip class="absolute z-10 pointer-events-none bg-[#1C2536] text-white rounded-lg px-2.5 py-1.5 text-[11px] leading-snug shadow-lg whitespace-nowrap" style="display:none;top:-6px"></div>
+    </div>
+  </div>
+  ${compact ? '' : `<div class="relative h-4 mt-1 ml-9 text-[10px] text-[#8C97AC] mono">${xLabels}</div>`}`;
+}
+
+/* ---------- มือถือ: กราฟเล็กแถวละ 2 (ไม่มีเลขแกน) · แผนกที่เป็น 0 ตลอด 30 วัน ย่อเหลือบรรทัดเดียว ---------- */
+function dashDeptMini(title, pts, key){
+  const now = pts.length ? pts[pts.length - 1].n : 0;
+  const diff = pts.length ? now - pts[0].n : 0;
+  const ch = diff > 0 ? '▲ +' + dashNum(diff) : diff < 0 ? '▼ −' + dashNum(-diff) : 'เท่าเดิม';
+  return `
+  <div class="bg-white rounded-xl border border-[#E3E6EC] p-3 min-w-0">
+    <div class="flex items-baseline justify-between gap-1.5">
+      <div class="font-bold text-[12px] truncate min-w-0" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+      <div class="text-lg font-bold mono leading-none shrink-0">${dashNum(now)}</div>
+    </div>
+    <div class="text-[10px] text-[#5C6B84] mb-1.5">${ch} · 30 วัน</div>
+    ${dashTrendChart(pts, key, 48, true)}
+  </div>`;
+}
+function dashDeptMobile(data){
+  const td = data && data.locTrendDept;
+  const depts = td && td.depts ? td.depts : [];
+  const items = [{ title:'ทั้งหมด', key:'', pts: dashTrendPts(data, '') }]
+    .concat(depts.map(x => ({ title: dashDeptLabel(x), key: x.key, pts: dashTrendPts(data, x.key) })));
+  const active = items.filter(x => x.pts.some(p => p.n > 0));
+  const empty = items.filter(x => !x.pts.some(p => p.n > 0));
+  return `
+  <div class="grid grid-cols-2 gap-2">${active.map(x => dashDeptMini(x.title, x.pts, x.key)).join('')}</div>
+  ${empty.length ? `<div class="mt-2 rounded-xl bg-[#F9FAFB] border border-[#E3E6EC] px-3 py-2 text-[11px] text-[#8C97AC]">
+    ยังไม่มีของใน 30 วัน: ${empty.map(x => `<span class="font-semibold text-[#5C6B84]">${escapeHtml(x.title)}</span> <span class="mono">0</span>`).join(' · ')}
+  </div>` : ''}`;
+}
+
+// กราฟเล็ก 1 แผนก: ชื่อ + จำนวนตอนนี้ + เพิ่ม/ลด 30 วัน + เส้น
+function dashDeptPanel(title, pts, key, sub){
+  const now = pts.length ? pts[pts.length - 1].n : 0;
+  return `
+  <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="min-w-0">
+        <div class="font-bold text-sm truncate" ${sub ? `title="${escapeHtml(sub)}"` : ''}>${escapeHtml(title)}</div>
+        ${sub ? `<div class="text-[10px] text-[#8C97AC] mono truncate">${escapeHtml(sub)}</div>` : ''}
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-xl font-bold mono leading-none">${dashNum(now)}</div>
+        <div class="mt-1">${dashTrendSummary(pts)}</div>
+      </div>
+    </div>
+    ${dashTrendChart(pts, key, 110)}
+  </div>`;
+}
+
+// ทุกกราฟ: ทั้งหมด + แผนกละ 1 กราฟ (มือถือ 1 คอลัมน์ · คอมพิวเตอร์ 2–3 คอลัมน์)
+function dashDeptPanels(data){
+  const td = data && data.locTrendDept;
+  const depts = td && td.depts ? td.depts : [];
+  const panels = [dashDeptPanel('ทั้งหมด', dashTrendPts(data, ''), '', 'ทุกแผนก')]
+    .concat(depts.map(x => dashDeptPanel(dashDeptLabel(x), dashTrendPts(data, x.key), x.key,
+      x.prefixes && x.prefixes.length ? 'Location ' + x.prefixes.join(', ') : 'ยังไม่ได้ตั้งแผนกในแท็บ Dept')));
+  return `<div class="md:hidden">${dashDeptMobile(data)}</div>
+  <div class="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-3">${panels.join('')}</div>`;
+}
+
+// เลื่อนเมาส์ / แตะบนกราฟ → เส้นแนวตั้ง + จุด + กล่องบอกค่าของวันนั้น (ทุกกราฟในหน้า)
+function bindTrendHover(){
+  document.querySelectorAll('[data-trend]').forEach(box => {
+    const pts = dashTrendPts(DASH.data, box.dataset.trend);
+    if(!pts || !pts.length) return;
+    const n = pts.length, max = +box.dataset.max || 1, h = +box.dataset.h || TREND_H;
+    const vx = box.querySelector('[data-trend-x]'), dot = box.querySelector('[data-trend-dot]'), tip = box.querySelector('[data-trend-tip]');
+    const show = (clientX) => {
+      const r = box.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n - 1, Math.round((clientX - r.left) / r.width * (n - 1))));
+      const p = pts[i], prev = i > 0 ? pts[i - 1].n : null;
+      const xp = dashTrendX(i, n);
+      vx.style.left = xp + '%'; vx.style.display = '';
+      dot.style.left = xp + '%'; dot.style.top = dashTrendY(p.n, max, h) + 'px'; dot.style.display = '';
+      const ch = prev === null ? '' : p.n - prev;
+      tip.innerHTML = `<div class="opacity-70">${escapeHtml(dashDm(p.d))}</div><div><b class="mono">${dashNum(p.n)}</b> Location${ch === '' || ch === 0 ? '' : ` <span class="opacity-70">(${ch > 0 ? '+' : '−'}${Math.abs(ch)})</span>`}</div>`;
+      tip.style.display = '';
+      const px = xp / 100 * r.width, tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + 'px';
+      tip.style.transform = 'translateY(-100%)';
+    };
+    const hide = () => { vx.style.display = 'none'; dot.style.display = 'none'; tip.style.display = 'none'; };
+    box.addEventListener('mousemove', e => show(e.clientX));
+    box.addEventListener('mouseleave', hide);
+    box.addEventListener('touchstart', e => { if(e.touches[0]) show(e.touches[0].clientX); }, { passive:true });
+    box.addEventListener('touchmove', e => { if(e.touches[0]) show(e.touches[0].clientX); }, { passive:true });
+    box.addEventListener('touchend', () => setTimeout(hide, 1500));
+  });
+}
+
+function dashLocations(locs){
+  if(!locs.length) return `<p class="text-[12px] text-[#8C97AC] py-4 text-center">ยังไม่มีข้อมูล</p>`;
+  const max = locs[0].total || 1;
+  return locs.map(l => `
+    <div class="flex items-center gap-2 text-[12px] mb-2">
+      <span class="mono font-semibold w-[72px] shrink-0">${escapeHtml(l.loc)}</span>
+      <div class="flex-1 h-2 rounded-full bg-[#F4F5F7] overflow-hidden"><div class="h-full rounded-full bg-[#F5A623]" style="width:${l.total / max * 100}%"></div></div>
+      <span class="mono w-8 text-right text-[#5C6B84]">${dashNum(l.total)}</span>
+    </div>`).join('');
+}
+
+/* ===================== Export ข้อมูลกราฟเป็น CSV (เปิดใน Excel / Google Sheets ได้ ภาษาไทยไม่เพี้ยน) ===================== */
+function dashExportBtn(key){
+  return `<button data-dash-export="${key}" title="ดาวน์โหลดข้อมูลกราฟนี้เป็นไฟล์ CSV" class="flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E3E6EC] text-[11px] font-semibold text-[#5C6B84] hover:border-[#1C2536] hover:text-[#1C2536] transition">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button>`;
+}
+
+function dashExportRows(key){
+  const any = DASH.data;
+  const d = DASH.data && DASH.data.days === DASH.days ? DASH.data : null;
+  const period = d ? (d.days === 1 ? 'วันนี้' : d.days + 'วัน') : '';
+  if(key === 'trend' && any && any.locTrend){
+    // ทุกแผนกในไฟล์เดียว: วันที่ | ทั้งหมด | แผนก 1 | แผนก 2 | …
+    const td = any.locTrendDept && any.locTrendDept.depts ? any.locTrendDept : { depts: [], byDept: {} };
+    return { name:'Location_30วัน_แยกแผนก', rows:[['วันที่','ทั้งหมด'].concat(td.depts.map(dashDeptLabel))]
+      .concat(any.locTrend.map((p, i) => [p.d, p.n].concat(td.depts.map(x => (td.byDept[x.key] || [])[i] || 0)))) };
+  }
+  if(!d) return null;
+  if(key === 'daily') return { name:'รายการรายวัน_' + period, rows:[['วันที่','เพิ่ม','แก้ไข','ลบ','รวม']]
+    .concat(d.daily.map(x => [x.d, x.add, x.edit, x.del, x.add + x.edit + x.del])) };
+  if(key === 'hours') return { name:'ช่วงเวลา_' + period, rows:[['ช่วงเวลา','จำนวนครั้ง']]
+    .concat(d.hours.map((n, h) => [String(h).padStart(2,'0') + ':00-' + String(h).padStart(2,'0') + ':59', n])) };
+  if(key === 'users') return { name:'ตามพนักงาน_' + period, rows:[['พนักงาน','เพิ่ม','แก้ไข','ลบ','รวม','ใช้งานล่าสุด']]
+    .concat(d.users.map(u => [u.name, u.add, u.edit, u.del, u.total, u.last ? fmtDateTime(u.last) : ''])) };
+  if(key === 'locations') return { name:'Location เคลื่อนไหว_' + period, rows:[['Location','เพิ่ม','แก้ไข','ลบ','รวม']]
+    .concat(d.locations.map(l => [l.loc, l.add || 0, l.edit || 0, l.del || 0, l.total])) };
+  return null;
+}
+
+function dashExport(key){
+  const x = dashExportRows(key);
+  if(!x || x.rows.length < 2){ showToast('ยังไม่มีข้อมูลให้ Export', 'warn'); return; }
+  const cell = v => {
+    let s = String(v == null ? '' : v);
+    if(/^[=+\-@]/.test(s)) s = "'" + s;                 // กันสูตรแฝงตอนเปิดใน Excel
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const csv = '\uFEFF' + x.rows.map(r => r.map(cell).join(',')).join('\r\n');   // BOM = Excel อ่านภาษาไทยถูก
+  const now = new Date();
+  const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2,'0') + String(now.getDate()).padStart(2,'0');
+  const file = (STORE_NAME + '_' + x.name + '_' + stamp).replace(/[^0-9A-Za-z\u0E00-\u0E7F_\-]+/g, '_') + '.csv';
+  try{
+    const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast('ดาวน์โหลด ' + file, 'ok');
+  }catch(e){
+    showToast('ดาวน์โหลดไม่สำเร็จ: ' + (e.message || e), 'danger');
+  }
+}
+
+function renderDashboardPage(){
+  const d = DASH.data && DASH.data.days === DASH.days ? DASH.data : null;   // ข้อมูลการใช้งานของช่วงที่เลือก
+  const any = d || DASH.data;   // High Rack ตอนนี้ + กราฟ 30 วัน ไม่ขึ้นกับช่วง → ใช้ชุดล่าสุดที่มีระหว่างรอโหลดช่วงใหม่
+  const seg = [[1,'วันนี้'],[7,'7 วัน'],[30,'30 วัน'],[60,'60 วัน']].map(([v, l]) => `
+    <button data-dash-days="${v}" class="px-3 py-2 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${DASH.days===v
+      ? 'bg-[#1C2536] text-white border-[#1C2536]' : 'bg-white text-[#5C6B84] border-[#E3E6EC]'}">${l}</button>`).join('');
+
+  const head = `
+  <section class="mb-4">
+    <div class="flex items-center justify-between mb-1">
+      <h1 class="text-xl font-bold tracking-tight">สรุปการใช้งาน</h1>
+      <button id="btn-refresh-dash" title="รีเฟรชข้อมูลล่าสุด" class="text-[#8C97AC] hover:text-[#1C2536] transition shrink-0 flex items-center gap-1 text-[11px]">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg>
+        รีเฟรช
+      </button>
+    </div>
+    <p class="text-[13px] text-[#5C6B84]">สรุปจาก Log ทั้งหมดในชีต${any ? ` · ข้อมูล ณ ${escapeHtml(dashAgo(any.generatedAt))}` : ''}${DASH.loading && any ? ' · กำลังอัพเดท…' : ''}</p>
+  </section>`;
+
+  if(DASH.error && !any) return head + emptyState('โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(DASH.error));
+  if(!any) return head + `<div class="py-16 text-center text-[#8C97AC] text-sm flex flex-col items-center gap-3"><div class="spinner"></div>กำลังสรุปข้อมูล…</div>`;
+
+  const h = any.high;
+  // กล่องกราฟ · exportKey = ชื่อชุดข้อมูลใน dashExport() → มีปุ่ม Export มุมขวาบน
+  const box = (title, body, extra, exportKey) => `
+    <div class="bg-white rounded-2xl border border-[#E3E6EC] p-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+        <h3 class="font-bold text-sm">${title}</h3>
+        <div class="flex items-center gap-3 flex-wrap">${extra || ''}${exportKey ? dashExportBtn(exportKey) : ''}</div>
+      </div>
+      ${body}
+    </div>`;
+
+  // ---------- ส่วนบนสุด: High Rack ตอนนี้ + กราฟ Location 30 วัน (แสดงทั้งมือถือและคอมพิวเตอร์) ----------
+  const highSection = `
+  <div class="text-[12px] font-semibold text-[#8C97AC] mb-2">High Rack ตอนนี้</div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+    ${dashCard('รายการ', dashNum(h.rows))}
+    ${dashCard('Qty รวม', dashNum(h.qty))}
+    ${dashCard('Location ที่ใช้', dashNum(h.locations))}
+    ${dashCard('Item ไม่ซ้ำ', dashNum(h.items))}
+  </div>
+  <div class="mb-3">${box('Location ที่ใช้ · 30 วันย้อนหลัง · แยกแผนก', dashDeptPanels(any) +
+      '<p class="text-[10px] text-[#8C97AC] mt-3">นับ Location ที่มีสินค้า High Rack อย่างน้อย 1 รายการ ณ สิ้นวัน · แต่ละกราฟใช้สเกลของตัวเอง · คำนวณย้อนจาก Log (การแก้ในชีตด้วยมือไม่ถูกนับ)</p>', '', 'trend')}</div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+    ${dashRedCard('หมดอายุแล้ว', dashNum(h.expired), 0)}
+    ${dashRedCard('หมดอายุใน 7 วัน', dashNum(h.exp7), 1)}
+    ${dashRedCard('หมดอายุใน 8–30 วัน', dashNum(h.exp30), 2)}
+    ${dashRedCard('ไม่ได้ใส่วันหมดอายุ', dashNum(h.noExpiry), 3)}
+  </div>`;
+
+  // ---------- ส่วนล่าง: การใช้งานตามช่วงที่เลือก ----------
+  const usageHead = `
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+    <div class="text-[12px] font-semibold text-[#8C97AC]">การใช้งาน${d ? ' · ' + (d.days === 1 ? 'วันนี้' : d.days + ' วันล่าสุด') : ''}</div>
+    <div class="flex gap-2 overflow-x-auto scrollbar-thin pb-1">${seg}</div>
+  </div>`;
+
+  let usage;
+  if(DASH.error && !d) usage = emptyState('โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(DASH.error));
+  else if(!d) usage = `<div class="py-12 text-center text-[#8C97AC] text-sm flex flex-col items-center gap-3"><div class="spinner"></div>กำลังสรุปข้อมูล…</div>`;
+  else {
+    const t = d.totals;
+    usage = `
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
+    ${dashCard('รายการทั้งหมด', dashNum(t.add + t.edit + t.del))}
+    ${dashCard('เพิ่มสินค้า', dashNum(t.add), DASH_C.add)}
+    ${dashCard('แก้ไข', dashNum(t.edit), DASH_C.edit)}
+    ${dashCard('ลบ', dashNum(t.del), DASH_C.del)}
+    ${dashCard('Qty ที่เพิ่มเข้า', dashNum(t.qtyAdded))}
+    ${dashCard('พนักงานที่ใช้งาน', dashNum(t.activeUsers) + ' <span class="text-[12px] font-normal text-[#8C97AC]">คน</span>')}
+  </div>
+  <div class="grid md:grid-cols-3 gap-3 mb-3">
+    <div class="md:col-span-2">${box('จำนวนรายการรายวัน', dashDailyChart(d.daily), dashLegend(), 'daily')}</div>
+    ${box('ช่วงเวลาที่ใช้งาน', dashHourChart(d.hours), '', 'hours')}
+  </div>
+  <!-- มือถือ: ซ่อน 2 กล่องนี้ (ดูได้บนคอมพิวเตอร์) -->
+  <div class="hidden md:grid md:grid-cols-3 gap-3">
+    <div class="md:col-span-2">${box('ตามพนักงาน', dashUsers(d.users), '', 'users')}</div>
+    ${box('Location ที่เคลื่อนไหวมากสุด', dashLocations(d.locations), '', 'locations')}
+  </div>`;
+  }
+
+  const other = d && d.totals.other;
+  const foot = `
+  <p class="text-center text-[11px] text-[#8C97AC] mt-4">
+    Low Rack ${dashNum(any.lowRows)} แถว · Master ${dashNum(any.masterCount)} รายการ${other ? ` · งานระบบ/ผู้ดูแล ${dashNum(other)} ครั้ง (ไม่นับรวม)` : ''}<br>
+    Log ในชีตเก็บย้อนหลัง 60 วัน${any.logOldest ? ` (เก่าสุด ${dashDm(any.logOldest)})` : ''} · เก่ากว่านั้นอยู่ในไฟล์ Log Archive
+  </p>`;
+
+  return head + highSection + usageHead + usage + foot;
+}
+
+/* ============================= EVENTS ============================= */
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function bindEvents(){
+  document.querySelectorAll('[data-scan-target]').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.preventDefault(); openScanner(btn.dataset.scanTarget, btn.dataset.scanNext); });
+  });
+  document.getElementById('btn-logout')?.addEventListener('click', logoutApp);
+  document.getElementById('btn-logout-m')?.addEventListener('click', logoutApp);
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.tab === 'admin' ? lastAdminTab : btn.dataset.tab;
+      if(key !== STATE.tab) switchTab(key);
+    });
+  });
+
+  if(STATE.tab === 'add'){
+    document.getElementById('btn-refresh-data')?.addEventListener('click', () => refreshData(false));
+    document.getElementById('operator-input')?.addEventListener('change', (e) => {
+      STATE.operator = e.target.value;
+      lsSet(OPERATOR_KEY, STATE.operator);
+    });
+    document.querySelectorAll('[data-loc-id]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const i = +e.target.dataset.row;
+        const d = e.target.value.replace(/[^0-9]/g, '').slice(0, 6);
+        const formatted = d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d;
+        addRows[i].loc_a = d.slice(0, 3);
+        addRows[i].loc_b = d.slice(3);
+        addRows[i].location_id = formatted;
+        if(e.target.value !== formatted){ e.target.value = formatted; setCaretToEnd(e.target); }
+        e.target.style.borderColor = (d.length && d.length < 6) ? '#C9820F' : '#E3E6EC';
+        if(d.length === 6){
+          const nx = document.querySelector(`[data-field="item_no"][data-row="${i}"]`);
+          if(nx){ nx.focus(); setCaretToEnd(nx); }
+        }
+      });
+    });
+    document.querySelectorAll('[data-field]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const i = +e.target.dataset.row;
+        const field = e.target.dataset.field;
+        if(field === 'qty' || field === 'facing') digitsOnly(e.target);
+        addRows[i][field] = e.target.value;
+        if(field === 'item_no'){
+          const input = e.target;
+          resolveItemCode('add:' + i, input.value, () => input.value, (m, state) => {
+            addRows[i].item_desc = m ? m.item_desc : '';
+            addRows[i].barcode   = m ? m.barcode : '';
+            updateAddRowPreview(i, input, m, state);
+          });
+        }
+      });
+    });
+    // ช่องวันหมดอายุ — พิมพ์ 6 หลัก ระบบใส่ / ให้เอง แล้วอัพเดทข้อความใต้ช่องทันที
+    document.querySelectorAll('[data-exp-row]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const i = +e.target.dataset.expRow;
+        const digits = formatExpiryInput(e.target);
+        addRows[i].expiry = digits;
+        updateExpiryHint(document.querySelector(`[data-exp-hint="${i}"]`), e.target, digits);
+      });
+    });
+    // + เพิ่มแถวใหม่ = แถวว่าง เริ่มกรอกที่ Location ID
+    document.getElementById('btn-add-row')?.addEventListener('click', () => {
+      if(addRows.length >= 10) return;
+      addRows.push(makeEmptyRow()); render();
+      focusAddRowField(addRows.length - 1, '[data-loc-id]');
+    });
+    // + เพิ่มใน Rack เดียวกัน = ก๊อป Location จากแถวล่าสุดที่กรอกครบ แล้วไปเริ่มที่ช่อง Item No เลย
+    document.getElementById('btn-add-same')?.addEventListener('click', () => {
+      if(addRows.length >= 10) return;
+      let src = null;
+      for(let k = addRows.length - 1; k >= 0; k--){
+        if(String(addRows[k].location_id || '').replace(/[^0-9]/g, '').length === 6){ src = addRows[k]; break; }
+      }
+      if(!src){ showToast('กรอก Location ID ให้ครบ 6 หลักในแถวก่อน แล้วค่อยกดเพิ่มใน Rack เดียวกัน', 'warn'); return; }
+      const row = makeEmptyRow();
+      row.location_id = src.location_id; row.loc_a = src.loc_a; row.loc_b = src.loc_b;
+      addRows.push(row); render();
+      focusAddRowField(addRows.length - 1, '[data-field="item_no"]');
+    });
+    document.getElementById('btn-clear-rows')?.addEventListener('click', () => {
+      addRows = [ makeEmptyRow() ]; render();
+    });
+    document.querySelectorAll('[data-remove-row]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        addRows.splice(+btn.dataset.removeRow, 1); render();
+      });
+    });
+    document.getElementById('btn-save-rows')?.addEventListener('click', saveHighRackRows);
+  }
+
+  if(STATE.tab === 'search'){
+    document.getElementById('btn-refresh-search')?.addEventListener('click', () => refreshData(false));
+    document.querySelectorAll('[data-search-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if(btn.dataset.searchMode !== searchMode){
+          clearTimeout(searchDebounceTimer);
+          searchMode = btn.dataset.searchMode;
+          searchQuery = '';
+          render();
+        }
+      });
+    });
+    const si = document.getElementById('search-input');
+    si?.addEventListener('input', (e) => {
+      let v = e.target.value;
+      if(searchMode === 'location'){
+        const d = v.replace(/[^0-9]/g, '').slice(0, 6);
+        v = d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d;
+        if(e.target.value !== v) e.target.value = v;
+      }
+      searchQuery = v;
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        const active = document.activeElement;
+        const hadFocus = active && active.id === 'search-input';
+        render();
+        if(hadFocus){
+          const el = document.getElementById('search-input');
+          if(el){ el.focus(); setCaretToEnd(el); }
+        }
+      }, 180);
+    });
+    document.getElementById('search-operator-input')?.addEventListener('change', (e) => {
+      STATE.operator = e.target.value;
+      lsSet(OPERATOR_KEY, STATE.operator);
+    });
+    // ช่องวันหมดอายุของแถว High Rack ที่มีอยู่แล้ว — แค่จัดรูปแบบ ยังไม่บันทึกจนกว่าจะกด "บันทึก"
+    document.querySelectorAll('[data-exp-edit]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const digits = formatExpiryInput(e.target);
+        const iso = expiryDigitsToIso(digits);
+        e.target.style.borderColor = (!digits || iso) ? '#E3E6EC' : '#C9820F';
+      });
+    });
+    document.querySelectorAll('[data-loc-draft-loc]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const loc = e.target.dataset.locDraftLoc;
+        const field = e.target.dataset.draftField;
+        const draft = getLocAddDraft(loc);
+        if(field === 'qty' || field === 'facing') digitsOnly(e.target);
+        if(field === 'expiry'){
+          const digits = formatExpiryInput(e.target);
+          draft.expiry = digits;
+          const iso = expiryDigitsToIso(digits);
+          e.target.style.borderColor = (!digits || iso) ? '#E3E6EC' : '#C9820F';
+          return;
+        }
+        draft[field] = e.target.value;
+        if(field === 'item_no'){
+          const input = e.target;
+          resolveItemCode('draft:' + loc, input.value, () => input.value, (m, state) => {
+            draft.item_desc = m ? m.item_desc : '';
+            draft.barcode   = m ? m.barcode : '';
+            const pv = document.querySelector(`[data-loc-draft-preview="${CSS.escape(loc)}"]`);
+            if(!pv) return;
+            pv.textContent = state === 'idle' ? ''
+              : state === 'found'   ? ((m.item_desc || '—') + ' · ' + (m.barcode || '—'))
+              : state === 'loading' ? 'กำลังค้นหา…'
+              : state === 'error'   ? 'เช็ครหัสไม่สำเร็จ — เพิ่มได้ ระบบจะเติมชื่อให้เอง'
+              : 'ไม่พบรหัสนี้ใน Item Master';
+            pv.style.color = state === 'found' ? '#1F8B5B' : state === 'missing' ? '#C4453A' : '#8C97AC';
+          });
+        }
+      });
+    });
+    document.querySelectorAll('[data-loc-add-submit]').forEach(btn => {
+      btn.addEventListener('click', () => submitLocAdd(btn.dataset.locAddSubmit, btn));
+    });
+    // ช่องย้าย Location — พิมพ์ 6 หลัก ระบบใส่ขีดให้เอง · กด Enter = กดปุ่มย้าย
+    document.querySelectorAll('[data-move-to]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const d = e.target.value.replace(/[^0-9]/g, '').slice(0, 6);
+        const v = d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d;
+        if(e.target.value !== v){ e.target.value = v; setCaretToEnd(e.target); }
+        getMoveUi(e.target.dataset.moveTo).to = v;   // จำไว้ เผื่อหน้าจอวาดใหม่ตอนสลับโหมด
+      });
+      input.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter') document.querySelector(`[data-move-submit="${CSS.escape(input.dataset.moveTo)}"]`)?.click();
+      });
+    });
+    // สลับ ย้ายทั้งหมด / เลือกรายการย้าย
+    document.querySelectorAll('[data-move-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mv = getMoveUi(btn.dataset.moveLoc);
+        if(mv.mode === btn.dataset.moveMode) return;
+        mv.mode = btn.dataset.moveMode; render();
+      });
+    });
+    // ติ๊กเลือกทีละรายการ — อัพเดทตัวนับในที่ ไม่ต้องวาดทั้งหน้า
+    document.querySelectorAll('[data-move-pick]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const loc = cb.dataset.moveLoc, mv = getMoveUi(loc);
+        if(cb.checked) mv.sel.add(cb.dataset.movePick); else mv.sel.delete(cb.dataset.movePick);
+        const total = document.querySelectorAll(`[data-move-pick][data-move-loc="${CSS.escape(loc)}"]`).length;
+        const cnt = document.querySelector(`[data-move-count="${CSS.escape(loc)}"]`);
+        if(cnt){
+          cnt.textContent = 'เลือกแล้ว ' + mv.sel.size + '/' + total + ' รายการ';
+          cnt.className = mv.sel.size ? 'text-[#1C2536] font-semibold' : 'text-[#8C97AC]';
+        }
+        const allBtn = document.querySelector(`[data-move-all="${CSS.escape(loc)}"]`);
+        if(allBtn) allBtn.textContent = mv.sel.size === total ? 'ไม่เลือกเลย' : 'เลือกทั้งหมด';
+      });
+    });
+    document.querySelectorAll('[data-move-all]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const loc = btn.dataset.moveAll, mv = getMoveUi(loc);
+        const boxes = Array.from(document.querySelectorAll(`[data-move-pick][data-move-loc="${CSS.escape(loc)}"]`));
+        const selectAll = mv.sel.size !== boxes.length;
+        mv.sel.clear();
+        if(selectAll) boxes.forEach(b => mv.sel.add(b.dataset.movePick));
+        render();
+      });
+    });
+    document.querySelectorAll('[data-move-submit]').forEach(btn => {
+      btn.addEventListener('click', () => moveLocation(btn.dataset.moveSubmit, btn));
+    });
+    document.querySelectorAll('[data-save-qty]').forEach(btn => {
+      btn.addEventListener('click', () => saveItemQty(btn));
+    });
+    document.querySelectorAll('[data-delete-item]').forEach(btn => {
+      btn.addEventListener('click', () => deleteLocationItem(btn));
+    });
+  }
+
+  if(STATE.tab === 'expiry'){
+    document.getElementById('btn-refresh-expiry')?.addEventListener('click', () => refreshData(false));
+    document.querySelectorAll('[data-exp-filter]').forEach(btn => {
+      btn.addEventListener('click', () => { expiryFilter = +btn.dataset.expFilter; render(); });
+    });
+    // กดป้าย Location = กระโดดไปหน้าค้นหาของตำแหน่งนั้นเลย จะได้แก้ไข/ลบต่อได้
+    document.querySelectorAll('[data-goto-loc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        searchMode = 'location';
+        searchQuery = btn.dataset.gotoLoc;
+        STATE.tab = 'search';
+        render();
+      });
+    });
+  }
+
+  if(STATE.tab === 'log'){
+    document.getElementById('btn-refresh-log')?.addEventListener('click', () => refreshData(false));
+  }
+
+  if(STATE.tab === 'dashboard' && STATE.isAdmin){
+    bindTrendHover();
+    document.querySelectorAll('[data-dash-export]').forEach(btn => {
+      btn.addEventListener('click', () => dashExport(btn.dataset.dashExport));
+    });
+    document.getElementById('btn-refresh-dash')?.addEventListener('click', () => loadDashboard(true));
+    document.querySelectorAll('[data-dash-days]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = +btn.dataset.dashDays;
+        if(v === DASH.days) return;
+        DASH.days = v; DASH.error = '';
+        loadDashboard(false);
+      });
+    });
+    // เปิดหน้าครั้งแรก (หรือข้อมูลเก่ากว่า 5 นาที) → ดึงใหม่
+    // นับจากเวลาที่โหลดล่าสุดในเครื่อง — ถ้าใช้ generatedAt จาก server (อาจมาจาก cache เก่า) จะโหลดซ้ำไม่หยุดจนจอกระพริบ
+    const stale = !DASH.data || DASH.data.days !== DASH.days || (Date.now() - DASH.at > 300000);
+    if(stale && !DASH.loading && !DASH.error) setTimeout(() => loadDashboard(false), 0);
+  }
+
+
+  if(STATE.tab === 'manage' && STATE.isAdmin){
+    bindUploadEvents();
+    bindUnknownEvents();
+    document.getElementById('btn-refresh-manage')?.addEventListener('click', () => refreshData(false));
+    // window.location ในแอป Apps Script คือที่อยู่ของกรอบ googleusercontent ไม่ใช่ลิงก์จริง → ใช้ลิงก์จาก server
+    const appUrl = APP_URL || window.location.href.split('?')[0];
+    const urlInput = document.getElementById('app-url-input');
+    if(urlInput) urlInput.value = appUrl;
+
+    document.getElementById('btn-copy-url')?.addEventListener('click', () => {
+      const inp = document.getElementById('app-url-input');
+      if(!inp) return;
+      inp.focus();
+      inp.select();
+      inp.setSelectionRange(0, 99999);
+      let done = false;
+      try{ done = document.execCommand('copy'); }catch(e){ done = false; }
+      if(done) showToast('คัดลอกลิงก์แล้ว', 'ok');
+      else showToast('เลือกข้อความไว้แล้ว — กด Ctrl+C เพื่อคัดลอก', 'warn');
+    });
+    document.querySelectorAll('[data-manage-dept]').forEach(btn => {
+      btn.addEventListener('click', () => { manageDept = btn.dataset.manageDept; render(); });
+    });
+    document.querySelectorAll('[data-delete-high]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if(!(await appConfirm('คุณต้องการยืนยันหรือไม่?\n\nลบรายการนี้ออกจาก High Rack', { okText:'ลบ', danger:true }))) return;
+        deleteHighRow(btn.dataset.deleteHigh);
+      });
+    });
+  }
+
+  // ทำเป็นขั้นตอนสุดท้ายเสมอ — ผูก event ตามปกติก่อน แล้วค่อยปิดปุ่มเขียนข้อมูลทั้งหมด
+  if(STATE.locked) lockActionButtons();
+}
+
+async function saveHighRackRows(){
+  if(addRows.some(r => r.location_id.trim() && r.location_id.replace(/[^0-9]/g,'').length < 6)){
+    showToast('Location ID ต้องเป็นตัวเลข 6 หลัก (เช่น 022022)', 'warn'); return;
+  }
+  // วันหมดอายุไม่บังคับ แต่ถ้ากรอกต้องเป็นวันที่ที่มีจริงและปีสมเหตุสมผล
+  const badExp = addRows.findIndex(r => {
+    const d = String(r.expiry || '').replace(/[^0-9]/g,'');
+    return d.length > 0 && !expiryDigitsToIso(d);
+  });
+  if(badExp >= 0){
+    showToast('วันหมดอายุแถว ' + (badExp+1) + ' ' + expiryErrorText(addRows[badExp].expiry), 'warn'); return;
+  }
+
+  // ถ้ายังดึงชื่อสินค้าไม่ทัน ส่งรหัสดิบไปได้เลย — ฝั่ง server จะค้น Master ให้อีกชั้นก่อนบันทึก
+  const valid = addRows.filter(r => r.location_id.replace(/[^0-9]/g,'').length === 6 && r.item_no.trim() && r.qty !== '').map(r => {
+    const expiry = expiryDigitsToIso(String(r.expiry || '').replace(/[^0-9]/g,'')) || '';
+    const m = masterLookup(r.item_no);
+    if(!m) return { location_id: r.location_id, item_no: r.item_no.trim(), item_desc: '', barcode: '', qty: r.qty, facing: r.facing, expiry: expiry };
+    return { location_id: r.location_id, item_no: String(m.item_no).trim(), item_desc: m.item_desc || '', barcode: m.barcode || '', qty: r.qty, facing: r.facing, expiry: expiry };
+  });
+  if(valid.length === 0){ showToast('กรุณากรอก Location ID, Item No และ Qty อย่างน้อย 1 แถว', 'warn'); return; }
+  if(!STATE.operator.trim()){ showToast('กรุณากรอกชื่อผู้บันทึกก่อนบันทึกข้อมูล', 'warn'); return; }
+  STATE.busy = true; render();
+  try{
+    const result = await gsRun('saveHighRackRows', valid, STATE.operator.trim());
+    STATE.high = STATE.high.concat(result.newRows || []);
+    prependLog(result.logs);
+    addRows = [ makeEmptyRow() ];
+    showToast('บันทึก ' + (result.newRows||[]).length + ' รายการแล้ว', 'ok');
+  }catch(err){
+    failToast('บันทึกไม่สำเร็จ: ', err);
+  }
+  STATE.busy = false; render();
+}
+
+function handleAdminError(err){
+  const msg = (err && err.message) || String(err);
+  if(msg.includes('ไม่มีสิทธิ์')){
+    dropAdminSession();
+  }
+  return msg;
+}
+
+async function deleteHighRow(id){
+  const operator = STATE.operator.trim() || 'ผู้ดูแลระบบ';
+  try{
+    const result = await gsRun('deleteHighRow', id, operator);
+    STATE.high = STATE.high.filter(r => r.id !== result.id);
+    prependLog(result.log);
+    showToast('ลบรายการแล้ว', 'ok');
+  }catch(err){
+    failToast('ลบไม่สำเร็จ: ', err.silent ? err : new Error(handleAdminError(err)));
+  }
+  render();
+}
+
+/* ============================= LOCATION VIEW — INLINE CRUD ACTIONS ============================= */
+function requireOperator(){
+  const op = STATE.operator.trim();
+  if(!op){ showToast('กรุณากรอกชื่อผู้ดำเนินการก่อน', 'warn'); return null; }
+  return op;
+}
+
+// กันกดซ้ำระหว่างรอ server ตอบ
+function lockBtn(btn, label){
+  if(!btn) return () => {};
+  const old = btn.textContent, wasDisabled = btn.disabled;
+  btn.disabled = true; btn.textContent = label || '…';
+  return () => { btn.disabled = wasDisabled; btn.textContent = old; };
+}
+
+async function saveItemQty(btn){
+  const operator = requireOperator(); if(!operator) return;
+  const source = btn.dataset.qtySource, id = btn.dataset.qtyId;
+  if(source !== 'high'){ showToast('Low Rack แก้ไขในแอปไม่ได้ — แก้ที่ Google Sheet แท็บ LowRack', 'warn'); return; }
+
+  const key = btn.dataset.saveQty;
+  const qtyInput = document.querySelector(`[data-qty-edit="${CSS.escape(key)}"]`);
+  const expInput = document.querySelector(`[data-exp-edit="${CSS.escape(key)}"]`);
+  const qty = qtyInput ? qtyInput.value : 0;
+
+  const expDigits = expInput ? String(expInput.value).replace(/[^0-9]/g,'') : '';
+  let expiry = '';
+  if(expDigits){
+    expiry = expiryDigitsToIso(expDigits) || '';
+    if(!expiry){ showToast('วันหมดอายุ' + expiryErrorText(expDigits), 'warn'); return; }
+  }
+
+  const unlock = lockBtn(btn, 'กำลังบันทึก…');
+  try{
+    const result = await gsRun('updateHighRackRow', id, qty, expiry, operator);
+    const item = STATE.high.find(r => r.id === result.id);
+    if(item){
+      item.qty = result.qty;
+      item.expiry = result.expiry || '';
+      item.updated_by = result.updated_by;
+      item.updated_at = result.updated_at;
+    }
+    prependLog(result.log);
+    showToast('บันทึกแล้ว', 'ok');
+    render();
+  }catch(err){
+    unlock();
+    failToast('บันทึกไม่สำเร็จ: ', err);
+  }
+}
+
+async function deleteLocationItem(btn){
+  const operator = requireOperator(); if(!operator) return;
+  const source = btn.dataset.qtySource, id = btn.dataset.qtyId;
+  if(source !== 'high'){ showToast('Low Rack ลบในแอปไม่ได้ — ลบที่ Google Sheet แท็บ LowRack', 'warn'); return; }
+  if(!(await appConfirm('คุณต้องการยืนยันหรือไม่?\n\nลบรายการนี้ออกจาก Location นี้', { okText:'ลบ', danger:true }))) return;
+  const unlock = lockBtn(btn, '…');
+  try{
+    const result = await gsRun('deleteHighRow', id, operator);
+    STATE.high = STATE.high.filter(r => r.id !== result.id);
+    prependLog(result.log);
+    showToast('ลบรายการแล้ว', 'ok');
+    render();
+  }catch(err){
+    unlock();
+    failToast('ลบไม่สำเร็จ: ', err);
+  }
+}
+
+async function submitLocAdd(loc, btn){
+  const operator = requireOperator(); if(!operator) return;
+  const hasHigh = STATE.high.some(r => String(r.location_id||'').trim() === String(loc).trim());
+  if(!hasHigh){ showToast('ตำแหน่งนี้ไม่มีรายการ High Rack — เพิ่มได้ที่หน้า "เพิ่มสินค้า"', 'warn'); render(); return; }
+  const draft = getLocAddDraft(loc);
+  if(!draft.item_no.trim() || draft.qty === ''){ showToast('กรุณากรอก Item No และ Qty', 'warn'); return; }
+
+  const expDigits = String(draft.expiry || '').replace(/[^0-9]/g,'');
+  let expiry = '';
+  if(expDigits){
+    expiry = expiryDigitsToIso(expDigits) || '';
+    if(!expiry){ showToast('วันหมดอายุ' + expiryErrorText(expDigits), 'warn'); return; }
+  }
+
+  const dm = masterLookup(draft.item_no); // ถ้ายังไม่รู้ ปล่อยให้ server ค้นให้ตอนบันทึก
+  const row = {
+    location_id: loc,
+    item_no: dm ? String(dm.item_no).trim() : draft.item_no.trim(),
+    item_desc: dm ? (dm.item_desc || '') : '',
+    barcode: dm ? (dm.barcode || '') : '',
+    qty: draft.qty, facing: draft.facing, expiry: expiry
+  };
+  const unlock = lockBtn(btn, 'กำลังเพิ่ม…');
+  try{
+    const result = await gsRun('saveHighRackRows', [row], operator);
+    STATE.high = STATE.high.concat(result.newRows || []);
+    prependLog(result.logs);
+    delete locAddDrafts[loc];
+    showToast('เพิ่มสินค้าเข้า Location แล้ว', 'ok');
+    render();
+  }catch(err){
+    unlock();
+    failToast('เพิ่มไม่สำเร็จ: ', err);
+  }
+}
+
+// ย้ายสินค้า High Rack ของ Location นี้ไปเลขใหม่ — ทั้งหมด หรือเฉพาะที่ติ๊กเลือก (ข้อมูลอื่นเหมือนเดิมทุกอย่าง)
+async function moveLocation(loc, btn){
+  const operator = requireOperator(); if(!operator) return;
+  const mv = getMoveUi(loc);
+  const here = STATE.high.filter(r => String(r.location_id || '').trim() === loc);
+  const isPick = mv.mode === 'pick';
+  const chosen = isPick ? here.filter(r => mv.sel.has(r.id)) : here;
+  if(isPick && !chosen.length){ showToast('กรุณาติ๊กเลือกรายการที่จะย้ายก่อน', 'warn'); return; }
+  const input = document.querySelector(`[data-move-to="${CSS.escape(loc)}"]`);
+  const d = String(input ? input.value : '').replace(/[^0-9]/g, '');
+  if(d.length !== 6){ showToast('Location ใหม่ต้องเป็นตัวเลข 6 หลัก (เช่น 023100)', 'warn'); return; }
+  const to = d.slice(0, 3) + '-' + d.slice(3);
+  if(to === loc){ showToast('Location ใหม่ต้องไม่ใช่เลขเดิม', 'warn'); return; }
+  const already = STATE.high.filter(r => String(r.location_id || '').trim() === to).length;
+  const list = isPick
+    ? '\n' + chosen.slice(0, 5).map(r => '• ' + (r.item_desc || ('Item ' + r.item_no)) + ' (Qty ' + (r.qty ?? 0) + ')').join('\n') +
+      (chosen.length > 5 ? '\n• …และอีก ' + (chosen.length - 5) + ' รายการ' : '')
+    : '';
+  if(!(await appConfirm(`คุณต้องการยืนยันหรือไม่?\n\nย้ายสินค้า${isPick ? 'ที่เลือก' : 'ทั้งหมด'} ${chosen.length} รายการ จาก ${loc} ไป ${to}` + list +
+    (already ? `\n\n⚠ ${to} มีสินค้าอยู่แล้ว ${already} รายการ — จะรวมอยู่ตำแหน่งเดียวกัน` : ''), { okText:'ย้าย' }))) return;
+  const unlock = lockBtn(btn, '…');
+  try{
+    const result = await gsRun('moveHighLocation', loc, to, operator, isPick ? chosen.map(r => r.id) : null);
+    const moved = new Set(result.ids);
+    STATE.high.forEach(r => {
+      if(moved.has(r.id)){ r.location_id = result.to; r.updated_by = result.updated_by; r.updated_at = result.updated_at; }
+    });
+    prependLog(result.logs);
+    delete locAddDrafts[loc];
+    delete moveUi[loc];
+    searchQuery = result.to;   // ย้ายเสร็จ เปิดตำแหน่งใหม่ให้ดูเลย
+    const missed = (result.requested || 0) - result.ids.length;
+    showToast('ย้าย ' + result.ids.length + ' รายการไป ' + result.to + ' แล้ว' + (missed > 0 ? ' (อีก ' + missed + ' รายการไม่อยู่ที่เดิมแล้ว)' : ''), missed > 0 ? 'warn' : 'ok');
+    render();
+  }catch(err){
+    unlock();
+    failToast('ย้ายไม่สำเร็จ: ', err);
+  }
+}
+
+window.addEventListener('error', (e) => {
+  const app = document.getElementById('app');
+  if(app && !app.innerHTML.trim()){
+    app.innerHTML = `<div style="padding:24px;font-family:sans-serif;color:#C4453A;">
+      <b>เกิดข้อผิดพลาดในการโหลดแอป</b><br><span style="font-size:13px;color:#5C6B84;">${(e.message||'unknown error').replace(/</g,'&lt;')}</span><br>
+      <button onclick="location.reload()" style="margin-top:12px;padding:8px 16px;border-radius:8px;border:none;background:#1C2536;color:#fff;font-size:13px;">โหลดใหม่</button>
+    </div>`;
+  }
+});
+
+function bootApp(){ if(STATE.appUnlocked){ init(); } else { render(); } }
+try{
+  bootApp();
+}catch(e){
+  document.getElementById('app').innerHTML = `<div style="padding:24px;font-family:sans-serif;color:#C4453A;">
+    <b>เกิดข้อผิดพลาดในการโหลดแอป</b><br><span style="font-size:13px;color:#5C6B84;">${(e.message||'unknown error').replace(/</g,'&lt;')}</span><br>
+    <button onclick="location.reload()" style="margin-top:12px;padding:8px 16px;border-radius:8px;border:none;background:#1C2536;color:#fff;font-size:13px;">โหลดใหม่</button>
+  </div>`;
+}
+</script>
+</body>
+</html>
